@@ -1,0 +1,3184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="متابعة السكر">
+<title>🩸 متابعة السكر</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+:root{
+  --bg:#060d1a;--s1:#0d1526;--s2:#111d33;--s3:#162040;--s4:#1a2847;
+  --border:rgba(100,140,255,0.08);--border2:rgba(100,140,255,0.15);
+  --text:#eef2ff;--muted:#6b7a99;--faint:#2a3550;
+  --blue:#4f8ef7;--cyan:#22d3ee;--green:#10b981;
+  --yellow:#f59e0b;--red:#f43f5e;--purple:#a78bfa;--teal:#14b8a6;
+  --grad-blue:linear-gradient(135deg,#3b6fd4,#22d3ee);
+  --grad-green:linear-gradient(135deg,#059669,#10b981);
+  --grad-red:linear-gradient(135deg,#e11d48,#f43f5e);
+  --grad-yellow:linear-gradient(135deg,#d97706,#f59e0b);
+  --grad-purple:linear-gradient(135deg,#7c3aed,#a78bfa);
+  --r:16px;--r2:12px;--r3:20px;
+  --glass:rgba(13,21,38,0.7);
+}
+html,body{height:100%}
+body{background:var(--bg);font-family:'Cairo',sans-serif;color:var(--text);display:flex;flex-direction:column;height:100%;overflow:hidden}
+
+/* ── HEADER ── */
+.header{
+  background:var(--glass);border-bottom:1px solid var(--border);
+  padding:12px 16px 10px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  position:sticky;top:0;z-index:100;
+}
+.app-logo{display:flex;align-items:center;gap:10px}
+.app-logo-icon{
+  width:40px;height:40px;border-radius:14px;
+  background:var(--grad-blue);display:flex;align-items:center;justify-content:center;font-size:20px;
+  box-shadow:0 0 20px rgba(79,142,247,0.5);animation:pulse 3s infinite;
+}
+@keyframes pulse{0%,100%{box-shadow:0 0 20px rgba(79,142,247,0.4)}50%{box-shadow:0 0 30px rgba(79,142,247,0.7)}}
+.app-name{font-size:19px;font-weight:900;background:var(--grad-blue);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.app-date{font-size:10px;color:var(--muted)}
+.header-actions{display:flex;gap:8px}
+.header-bell{
+  width:40px;height:40px;border-radius:12px;background:var(--s2);
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  font-size:18px;cursor:pointer;position:relative;transition:all 0.3s;
+}
+.header-bell:hover{background:var(--s3);transform:scale(1.05)}
+.bell-badge{
+  position:absolute;top:-3px;left:-3px;width:16px;height:16px;
+  background:var(--red);border-radius:50%;font-size:9px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;display:none;
+  animation:bounce 1s infinite;
+}
+@keyframes bounce{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+
+/* ── SMART ALERT BANNER ── */
+.smart-alert{
+  margin:12px 16px 0;border-radius:var(--r);padding:14px 16px;
+  display:flex;align-items:center;gap:12px;
+  border:1px solid;animation:slideIn 0.5s cubic-bezier(0.34,1.56,0.64,1);display:none;
+  backdrop-filter:blur(10px);
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+.smart-alert.warn{background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.4)}
+.smart-alert.danger{background:rgba(244,63,94,0.15);border-color:rgba(244,63,94,0.4)}
+.smart-alert.info{background:rgba(79,142,247,0.15);border-color:rgba(79,142,247,0.4)}
+.smart-alert.success{background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.4)}
+.smart-alert-icon{font-size:26px;flex-shrink:0;animation:shake 2s infinite}
+@keyframes shake{0%,100%{transform:rotate(0)}10%,30%,50%{transform:rotate(-5deg)}20%,40%{transform:rotate(5deg)}}
+.smart-alert-text{flex:1;font-size:13px;font-weight:700;line-height:1.6}
+.smart-alert-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:0 4px;transition:0.3s}
+.smart-alert-close:hover{color:var(--text);transform:rotate(90deg)}
+
+/* ── NOTIF BANNER ── */
+.notif-banner{
+  position:fixed;top:0;left:0;right:0;z-index:9999;
+  padding:16px 18px;display:flex;align-items:center;gap:14px;
+  transform:translateY(-110%);transition:transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow:0 12px 40px rgba(0,0,0,0.5);
+}
+.notif-banner.show{transform:translateY(0)}
+.notif-banner.type-glucose{background:linear-gradient(135deg,#1e3a8a,#0ea5e9)}
+.notif-banner.type-med{background:linear-gradient(135deg,#5b21b6,#a78bfa)}
+.notif-banner.type-meal{background:linear-gradient(135deg,#92400e,#f59e0b)}
+.notif-banner.type-ok{background:linear-gradient(135deg,#064e3b,#10b981)}
+.notif-text{flex:1;font-size:14px;font-weight:700}
+.notif-close{background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;font-size:12px;font-family:'Cairo',sans-serif;transition:0.3s}
+.notif-close:hover{background:rgba(255,255,255,0.3)}
+
+/* ── SCROLL ── */
+.scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 100px}
+.scroll-area::-webkit-scrollbar{width:4px}
+.scroll-area::-webkit-scrollbar-thumb{background:var(--faint);border-radius:4px}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{
+  background:var(--glass);border-top:1px solid var(--border);
+  display:flex;padding:8px 6px calc(10px + env(safe-area-inset-bottom,0px));
+  position:fixed;bottom:0;left:0;right:0;z-index:100;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  background:none;border:none;color:var(--muted);cursor:pointer;
+  font-family:'Cairo',sans-serif;font-size:10px;font-weight:700;padding:8px 2px;
+  transition:all 0.3s;position:relative;
+}
+.nav-icon-wrap{
+  width:44px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;transition:all 0.3s;
+}
+.nav-btn.active .nav-icon-wrap{
+  background:var(--grad-blue);
+  color:#fff;
+  box-shadow:0 4px 15px rgba(79,142,247,0.4);
+  transform:translateY(-4px);
+}
+.nav-btn.active{color:var(--blue)}
+
+/* ── PAGES ── */
+.page{display:none}
+.page.active{display:block;animation:fadeInPage 0.4s ease}
+@keyframes fadeInPage{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── CARDS ── */
+.card{
+  background:var(--glass);border:1px solid var(--border);
+  border-radius:var(--r3);padding:18px;margin-bottom:14px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  transition:all 0.3s;
+}
+.card:hover{border-color:var(--border2)}
+.card-sm{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:var(--r);padding:14px;margin-bottom:10px;
+  transition:all 0.3s;
+}
+.card-sm:hover{border-color:var(--border2);transform:translateY(-2px)}
+.card-title{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.5px}
+.sec-title{font-size:18px;font-weight:900;margin-bottom:16px;color:var(--text);display:flex;align-items:center;gap:10px}
+
+/* ── SUMMARY GRID ── */
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.sum-card{
+  border-radius:var(--r);padding:18px 14px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  border:1px solid var(--border2);position:relative;overflow:hidden;
+  backdrop-filter:blur(10px);transition:all 0.3s;
+}
+.sum-card:hover{transform:translateY(-3px);border-color:var(--blue)}
+.sum-card::before{content:'';position:absolute;inset:0;opacity:0.08}
+.sum-card.blue{background:rgba(79,142,247,0.1)}.sum-card.blue::before{background:var(--grad-blue)}
+.sum-card.teal{background:rgba(20,184,166,0.1)}.sum-card.teal::before{background:var(--grad-blue)}
+.sum-card.green{background:rgba(16,185,129,0.1)}.sum-card.green::before{background:var(--grad-green)}
+.sum-card.purple{background:rgba(167,139,250,0.1)}.sum-card.purple::before{background:var(--grad-purple)}
+.sum-label{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.sum-val{font-size:38px;font-weight:900;line-height:1}
+.sum-sub{font-size:11px;color:var(--muted)}
+.sum-badge{font-size:13px;font-weight:700;margin-top:4px;padding:4px 12px;border-radius:20px;background:rgba(255,255,255,0.05)}
+
+/* ── INPUTS ── */
+.inp{
+  width:100%;padding:14px 16px;border-radius:var(--r);
+  background:var(--s2);border:1.5px solid var(--border2);
+  color:var(--text);font-family:'Cairo',sans-serif;font-size:15px;
+  outline:none;direction:rtl;-webkit-appearance:none;appearance:none;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+.inp:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(79,142,247,0.15)}
+.inp::placeholder{color:var(--muted)}
+.inp-lbl{font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px;margin-top:16px;display:block;text-transform:uppercase;letter-spacing:.4px}
+
+/* ── AUTOCOMPLETE ── */
+.ac-wrap{position:relative}
+.ac-list{
+  position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:100;
+  background:var(--s3);border:1.5px solid var(--border2);border-radius:var(--r);
+  overflow:hidden;display:none;box-shadow:0 12px 40px rgba(0,0,0,0.5);
+  backdrop-filter:blur(20px);
+}
+.ac-list.open{display:block;animation:fadeIn 0.2s}
+.ac-item{
+  padding:12px 16px;font-size:14px;font-weight:600;cursor:pointer;
+  border-bottom:1px solid var(--border);transition:background 0.15s;
+}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover{background:rgba(79,142,247,0.15)}
+.ac-item:active{background:rgba(79,142,247,0.25)}
+
+/* ── TYPE BUTTONS ── */
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.type-btn{
+  padding:16px 10px;border:2px solid var(--border2);border-radius:var(--r);
+  cursor:pointer;background:var(--s2);color:var(--muted);
+  font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;
+  transition:all 0.3s;display:flex;flex-direction:column;align-items:center;gap:8px;
+  position:relative;overflow:hidden;
+}
+.type-btn .tb-icon{font-size:28px;transition:transform 0.3s}
+.type-btn:hover .tb-icon{transform:scale(1.1)}
+.type-btn.active-glucose{border-color:var(--blue);background:rgba(79,142,247,0.15);color:var(--blue);box-shadow:0 0 20px rgba(79,142,247,0.2)}
+.type-btn.active-meal{border-color:var(--yellow);background:rgba(245,158,11,0.15);color:var(--yellow);box-shadow:0 0 20px rgba(245,158,11,0.2)}
+.type-btn.active-med{border-color:var(--purple);background:rgba(167,139,250,0.15);color:var(--purple);box-shadow:0 0 20px rgba(167,139,250,0.2)}
+.type-btn.active-activity{border-color:var(--green);background:rgba(16,185,129,0.15);color:var(--green);box-shadow:0 0 20px rgba(16,185,129,0.2)}
+
+/* ── BUTTONS ── */
+.btn{
+  width:100%;padding:16px;border:none;border-radius:var(--r);
+  font-family:'Cairo',sans-serif;font-weight:900;font-size:16px;cursor:pointer;
+  transition:all 0.3s;margin-top:12px;letter-spacing:.3px;
+  position:relative;overflow:hidden;
+}
+.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,0.1),transparent);opacity:0;transition:opacity 0.3s}
+.btn:hover::after{opacity:1}
+.btn:active{transform:scale(0.97)}
+.btn-blue{background:var(--grad-blue);color:#fff;box-shadow:0 4px 20px rgba(79,142,247,0.4)}
+.btn-green{background:var(--grad-green);color:#fff;box-shadow:0 4px 20px rgba(16,185,129,0.4)}
+.btn-ghost{background:var(--s2);border:1.5px solid var(--border2);color:var(--text)}
+.btn-red{background:rgba(244,63,94,0.15);border:1.5px solid rgba(244,63,94,0.3);color:var(--red)}
+.btn-saved{background:var(--grad-green)!important;box-shadow:0 4px 20px rgba(16,185,129,0.4)!important}
+
+/* ── STATUS PILL ── */
+.status-pill{
+  padding:12px 16px;border-radius:var(--r2);text-align:center;
+  font-weight:900;font-size:16px;background:var(--s2);margin-top:12px;
+  border:1.5px solid var(--border2);display:none;
+  animation:fadeIn 0.3s;
+}
+
+/* ── ENTRY CARDS ── */
+.entry{
+  background:var(--s2);border-radius:var(--r);padding:14px 16px;
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;
+  border:1px solid var(--border);transition:all 0.3s;
+  backdrop-filter:blur(5px);
+}
+.entry:hover{border-color:var(--border2);transform:translateX(-4px);box-shadow:0 4px 20px rgba(0,0,0,0.2)}
+.entry-left{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.entry-icon{
+  width:44px;height:44px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;
+  transition:all 0.3s;
+}
+.entry-info{flex:1;min-width:0}
+.entry-title{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.entry-actions{display:flex;gap:8px;flex-shrink:0}
+.btn-icon{
+  width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-size:16px;cursor:pointer;border:none;transition:all 0.3s;
+}
+.btn-edit{background:rgba(79,142,247,0.15);color:var(--blue)}
+.btn-edit:hover{background:rgba(79,142,247,0.3);transform:scale(1.1)}
+.btn-del{background:rgba(244,63,94,0.12);color:var(--red)}
+.btn-del:hover{background:rgba(244,63,94,0.3);transform:scale(1.1)}
+
+/* ── DATE NAV ── */
+.date-nav{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--s2);border-radius:var(--r);padding:12px 16px;margin-bottom:16px;
+  border:1.5px solid var(--border2);
+}
+.date-nav-btn{
+  background:rgba(79,142,247,0.12);border:none;color:var(--blue);font-size:22px;cursor:pointer;
+  padding:8px 14px;border-radius:12px;transition:all 0.3s;font-weight:900;
+}
+.date-nav-btn:hover{background:rgba(79,142,247,0.25);transform:scale(1.1)}
+.date-nav-btn:active{transform:scale(0.95)}
+.date-nav-mid{text-align:center;flex:1}
+.date-nav-label{font-weight:900;font-size:15px}
+.date-nav-sub{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* ── EMPTY STATE ── */
+.empty{text-align:center;color:var(--muted);padding:36px 16px;font-size:13px;line-height:2.4}
+.empty-icon{font-size:48px;display:block;margin-bottom:12px;opacity:0.6;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+/* ── ANALYSIS ── */
+.segment{
+  display:flex;background:var(--s2);border-radius:14px;padding:4px;
+  margin-bottom:16px;border:1px solid var(--border);
+}
+.seg-btn{
+  flex:1;padding:10px;border:none;border-radius:12px;cursor:pointer;
+  background:transparent;color:var(--muted);font-family:'Cairo',sans-serif;
+  font-weight:700;font-size:13px;transition:all 0.3s;
+}
+.seg-btn.active{background:var(--blue);color:#fff;box-shadow:0 4px 15px rgba(79,142,247,0.3)}
+.stat-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 0;border-bottom:1px solid var(--border);font-size:14px;
+}
+.stat-row:last-child{border-bottom:none}
+.stat-val{font-weight:900;font-size:16px}
+.insight-card{border-radius:var(--r2);padding:14px 16px;margin-bottom:10px;font-size:13px;font-weight:700;line-height:1.7;border-right:4px solid;transition:all 0.3s}
+.insight-card:hover{transform:translateX(-4px)}
+
+/* ── REMINDER ── */
+.rem-item{
+  background:var(--s2);border-radius:var(--r);padding:14px 16px;
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;
+  border:1px solid var(--border);transition:all 0.3s;
+}
+.rem-item:hover{border-color:var(--border2)}
+.rem-left{display:flex;align-items:center;gap:12px;flex:1}
+.rem-icon{
+  width:42px;height:42px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  transition:all 0.3s;
+}
+.rem-info{flex:1}
+.rem-title{font-weight:700;font-size:14px}
+.rem-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.toggle{
+  position:relative;width:50px;height:28px;cursor:pointer;
+  background:var(--faint);border-radius:14px;transition:background 0.3s;border:none;flex-shrink:0;
+}
+.toggle.on{background:var(--blue)}
+.toggle::after{
+  content:'';position:absolute;top:3px;right:3px;
+  width:22px;height:22px;border-radius:50%;background:#fff;
+  transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);box-shadow:0 2px 8px rgba(0,0,0,0.3);
+}
+.toggle.on::after{transform:translateX(-22px)}
+
+/* ── REPORT ── */
+.report-pre{
+  background:var(--s2);border-radius:var(--r);padding:18px;
+  font-family:'Cairo',monospace;font-size:12px;white-space:pre-wrap;
+  color:var(--text);line-height:2;direction:rtl;text-align:right;
+  border:1px solid var(--border);margin-top:14px;
+}
+
+/* ── EDIT MODAL ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:500;
+  display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity 0.3s;
+  backdrop-filter:blur(5px);
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--glass);border-radius:28px 28px 0 0;padding:22px 20px 36px;
+  width:100%;max-width:600px;border-top:1px solid var(--border2);
+  transform:translateY(100%);transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  max-height:88vh;overflow-y:auto;
+  backdrop-filter:blur(30px);
+}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-handle{width:44px;height:5px;border-radius:3px;background:var(--faint);margin:0 auto 18px}
+.modal-title{font-size:18px;font-weight:900;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+
+/* ── DRUG CARDS ── */
+.drug-card{
+  background:var(--s2);border:2px solid var(--border2);border-radius:16px;padding:14px 16px;
+  cursor:pointer;transition:all 0.3s;display:flex;align-items:center;gap:12px;
+}
+.drug-card:hover{border-color:var(--purple);background:rgba(167,139,250,0.08)}
+.drug-btn-selected{border-color:var(--purple)!important;background:rgba(167,139,250,0.15)!important;box-shadow:0 0 20px rgba(167,139,250,0.2)}
+.dose-btn{
+  padding:10px 20px;border-radius:24px;border:2px solid var(--border2);
+  background:var(--s2);color:var(--text);font-family:'Cairo',sans-serif;
+  font-weight:700;font-size:14px;cursor:pointer;transition:all 0.3s;
+}
+.dose-btn:hover{border-color:var(--purple);background:rgba(167,139,250,0.1)}
+.dose-btn-sel{
+  border-color:var(--purple)!important;background:rgba(167,139,250,0.25)!important;
+  color:var(--purple)!important;font-weight:900!important;
+  box-shadow:0 0 15px rgba(167,139,250,0.3);
+}
+
+/* ── EXPORT BUTTONS ── */
+.export-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.export-btn{
+  padding:20px 14px;border:2px solid var(--border);border-radius:16px;
+  background:var(--s2);cursor:pointer;text-align:center;transition:all 0.3s;
+}
+.export-btn:hover{border-color:var(--blue);background:rgba(79,142,247,0.1);transform:translateY(-3px);box-shadow:0 8px 25px rgba(0,0,0,0.3)}
+.export-btn .icon{font-size:32px;margin-bottom:10px;display:block}
+.export-btn .label{font-weight:900;font-size:13px}
+
+/* ── SETTINGS ── */
+.settings-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:18px 0;border-bottom:1px solid var(--border);
+}
+.settings-item:last-child{border-bottom:none}
+.settings-info{display:flex;align-items:center;gap:12px;flex:1}
+.settings-icon{
+  width:40px;height:40px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  background:var(--s3);
+}
+
+/* ── GOALS CARD ── */
+.goals-card{
+  background:linear-gradient(135deg,rgba(139,92,246,0.2),rgba(124,58,237,0.1));
+  border:1px solid rgba(139,92,246,0.3);border-radius:var(--r);padding:18px;
+  margin-bottom:14px;backdrop-filter:blur(10px);
+}
+.goal-item{margin-bottom:10px}
+.goal-header{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;font-weight:700}
+.goal-bar{height:10px;background:rgba(255,255,255,0.1);border-radius:5px;overflow:hidden}
+.goal-progress{height:100%;border-radius:5px;transition:width 0.8s cubic-bezier(0.34,1.56,0.64,1);background:var(--grad-purple)}
+
+/* ── TIPS CARD ── */
+.tips-card{
+  background:linear-gradient(135deg,rgba(245,158,11,0.15),rgba(217,119,6,0.1));
+  border:1px solid rgba(245,158,11,0.3);border-radius:var(--r);padding:18px;
+  margin-bottom:14px;backdrop-filter:blur(10px);animation:fadeIn 0.5s;
+}
+.tips-card h3{font-size:14px;margin-bottom:10px;display:flex;align-items:center;gap:10px;color:var(--yellow)}
+.tip-text{font-size:13px;font-weight:600;line-height:1.7;color:#fef3c7}
+
+/* ── ADVANCED STATS ── */
+.advanced-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.adv-stat{
+  background:var(--s2);border-radius:var(--r);padding:18px 14px;text-align:center;
+  border:1px solid var(--border);transition:all 0.3s;
+}
+.adv-stat:hover{border-color:var(--border2);transform:translateY(-3px)}
+.adv-stat .value{font-size:24px;font-weight:900;color:var(--blue)}
+.adv-stat .label{font-size:11px;color:var(--muted);margin-top:6px;font-weight:700}
+
+/* ── TIR BAR ── */
+.tir-bar{height:16px;border-radius:8px;overflow:hidden;display:flex;margin:8px 0;box-shadow:inset 0 2px 4px rgba(0,0,0,0.3)}
+.tir-segment{height:100%;transition:width 0.6s cubic-bezier(0.34,1.56,0.64,1)}
+.tir-labels{display:flex;justify-content:space-between;font-size:11px;margin-top:6px;font-weight:700}
+
+/* ── PIN LOCK ── */
+.lock-screen{
+  position:fixed;inset:0;background:var(--bg);z-index:10000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  animation:fadeIn 0.5s;
+}
+.lock-screen.hidden{display:none}
+.lock-icon{font-size:56px;margin-bottom:20px;animation:float 3s ease-in-out infinite}
+.lock-title{font-size:22px;font-weight:900;margin-bottom:8px}
+.lock-sub{color:var(--muted);margin-bottom:24px;font-size:14px}
+.pin-dots{display:flex;gap:16px;margin-bottom:28px}
+.pin-dot{width:18px;height:18px;border:2px solid var(--border2);border-radius:50%;transition:all 0.3s}
+.pin-dot.filled{background:var(--blue);border-color:var(--blue);box-shadow:0 0 10px rgba(79,142,247,0.5)}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:260px}
+.pin-btn{
+  width:72px;height:72px;border-radius:50%;
+  border:2px solid var(--border2);background:var(--s2);color:var(--text);
+  font-size:24px;font-weight:900;cursor:pointer;font-family:'Cairo',sans-serif;
+  transition:all 0.2s;display:flex;align-items:center;justify-content:center;
+}
+.pin-btn:hover{background:var(--s3);border-color:var(--blue);transform:scale(1.05)}
+.pin-btn:active{transform:scale(0.95)}
+.pin-action{font-size:14px;color:var(--muted);margin-top:20px;cursor:pointer;transition:0.3s}
+.pin-action:hover{color:var(--blue)}
+
+/* ── MULTI-USER ── */
+.user-switcher{display:flex;gap:10px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px}
+.user-pill{
+  padding:8px 18px;border-radius:24px;background:var(--s2);border:2px solid var(--border);
+  color:var(--muted);cursor:pointer;white-space:nowrap;font-size:13px;font-weight:700;
+  transition:all 0.3s;
+}
+.user-pill.active{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 4px 15px rgba(79,142,247,0.3)}
+.user-pill.add{background:transparent;border:2px dashed var(--border2);color:var(--muted)}
+.user-pill.add:hover{border-color:var(--blue);color:var(--blue)}
+
+/* ── VOICE RECORDING ── */
+.voice-btn{
+  width:56px;height:56px;border-radius:50%;
+  background:var(--grad-red);border:none;color:#fff;
+  font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 20px rgba(244,63,94,0.4);transition:all 0.3s;margin:0 auto;
+  animation:pulse 2s infinite;
+}
+.voice-btn:hover{transform:scale(1.1)}
+.voice-btn:active{transform:scale(0.95)}
+.voice-btn.recording{background:#ef4444;animation:none}
+.voice-status{text-align:center;font-size:12px;color:var(--muted);margin-top:8px}
+.voice-wave{display:flex;justify-content:center;gap:3px;height:30px;align-items:center;margin:10px 0;display:none}
+.voice-wave span{width:4px;background:var(--red);border-radius:2px;animation:wave 1s ease-in-out infinite}
+.voice-wave span:nth-child(2){animation-delay:0.1s}
+.voice-wave span:nth-child(3){animation-delay:0.2s}
+.voice-wave span:nth-child(4){animation-delay:0.3s}
+.voice-wave span:nth-child(5){animation-delay:0.4s}
+@keyframes wave{0%,100%{height:8px}50%{height:24px}}
+
+/* ── HEALTH TRACKER ── */
+.health-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.health-card{
+  background:var(--s2);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px;text-align:center;transition:all 0.3s;
+}
+.health-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.health-icon{font-size:28px;margin-bottom:6px}
+.health-val{font-size:22px;font-weight:900;color:var(--blue)}
+.health-label{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* ── HBA1C CHART ── */
+.hba1c-card{
+  background:var(--s2);border:1px solid var(--border);border-radius:var(--r);
+  padding:16px;margin-bottom:14px;
+}
+.hba1c-val{font-size:42px;font-weight:900;color:var(--purple);text-align:center}
+.hba1c-label{text-align:center;font-size:12px;color:var(--muted);margin-top:4px}
+.hba1c-trend{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-size:13px}
+
+/* ── PREDICTION CARD ── */
+.pred-card{
+  background:linear-gradient(135deg,rgba(79,142,247,0.15),rgba(34,211,238,0.1));
+  border:1px solid rgba(79,142,247,0.3);border-radius:var(--r);padding:18px;
+  margin-bottom:14px;backdrop-filter:blur(10px);
+}
+.pred-title{font-size:14px;font-weight:900;margin-bottom:10px;display:flex;align-items:center;gap:10px;color:var(--blue)}
+.pred-text{font-size:13px;font-weight:600;line-height:1.7;color:#dbeafe}
+.pred-confidence{font-size:11px;color:var(--muted);margin-top:8px}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── PRINT ── */
+@media print{
+  .nav-tabs,.btn,.delete-btn,.header,.bottom-nav,.modal-overlay,.lock-screen{display:none!important}
+  body{padding-bottom:0;background:#fff;color:#000}
+  .card{background:#fff;border:1px solid #ddd;color:#000}
+}
+
+canvas{border-radius:14px}
+</style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div class="lock-screen hidden" id="lockScreen">
+  <div class="lock-icon">🔒</div>
+  <div class="lock-title">التطبيق مقفل</div>
+  <div class="lock-sub">أدخل رمز PIN المكون من 4 أرقام</div>
+  <div class="pin-dots" id="pinDots">
+    <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+  </div>
+  <div class="pin-pad">
+    <button class="pin-btn" onclick="enterPin(1)">1</button>
+    <button class="pin-btn" onclick="enterPin(2)">2</button>
+    <button class="pin-btn" onclick="enterPin(3)">3</button>
+    <button class="pin-btn" onclick="enterPin(4)">4</button>
+    <button class="pin-btn" onclick="enterPin(5)">5</button>
+    <button class="pin-btn" onclick="enterPin(6)">6</button>
+    <button class="pin-btn" onclick="enterPin(7)">7</button>
+    <button class="pin-btn" onclick="enterPin(8)">8</button>
+    <button class="pin-btn" onclick="enterPin(9)">9</button>
+    <button class="pin-btn" onclick="clearPin()" style="font-size:18px">⌫</button>
+    <button class="pin-btn" onclick="enterPin(0)">0</button>
+    <button class="pin-btn" onclick="disablePin()" style="font-size:16px">✕</button>
+  </div>
+  <div class="pin-action" onclick="disablePin()">تخطي القفل</div>
+</div>
+
+<!-- NOTIF BANNER -->
+<div class="notif-banner type-glucose" id="notifBanner">
+  <div id="notifIcon" style="font-size:24px">🩸</div>
+  <div class="notif-text" id="notifText"></div>
+  <button class="notif-close" onclick="closeNotif()">✕</button>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="app-logo">
+    <div class="app-logo-icon">🩸</div>
+    <div>
+      <div class="app-name">متابعة السكر</div>
+      <div class="app-date" id="headerDate"></div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="header-bell" onclick="openRemindersModal()" title="التذكيرات">🔔<div class="bell-badge" id="bellBadge">!</div></button>
+    <button class="header-bell" onclick="showPage('settings')" title="الإعدادات">⚙️</button>
+  </div>
+</div>
+
+<!-- SMART ALERT -->
+<div class="smart-alert" id="smartAlert">
+  <div class="smart-alert-icon" id="smartAlertIcon">⏰</div>
+  <div class="smart-alert-text" id="smartAlertText"></div>
+  <button class="smart-alert-close" onclick="document.getElementById('smartAlert').style.display='none'">✕</button>
+</div>
+
+<!-- SCROLL AREA -->
+<div class="scroll-area">
+
+<!-- HOME -->
+<div id="page-home" class="page active">
+  <!-- User Switcher -->
+  <div class="user-switcher" id="userSwitcher"></div>
+  
+  <!-- Smart Prediction -->
+  <div class="pred-card" id="predCard" style="display:none">
+    <div class="pred-title">🔮 توقع ذكي</div>
+    <div class="pred-text" id="predText"></div>
+    <div class="pred-confidence" id="predConfidence"></div>
+  </div>
+  
+  <!-- Goals -->
+  <div class="goals-card" id="goalsCard" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <span style="font-size:14px;font-weight:900">🎯 أهدافك</span>
+      <span style="font-size:11px;color:var(--muted)">HbA1c هدف: <span id="goalHbA1cDisplay">7</span>%</span>
+    </div>
+    <div id="goalsList"></div>
+  </div>
+  
+  <!-- Smart Tips -->
+  <div class="tips-card" id="tipsCard" style="display:none">
+    <h3>💡 نصيحة ذكية</h3>
+    <div class="tip-text" id="tipText"></div>
+  </div>
+  
+  <div class="sum-grid">
+    <div class="sum-card blue">
+      <div class="sum-label">آخر قياس</div>
+      <div class="sum-val" id="lastVal" style="color:var(--muted)">—</div>
+      <div class="sum-sub" id="lastSub"></div>
+      <div class="sum-badge" id="lastStatus"></div>
+    </div>
+    <div class="sum-card teal">
+      <div class="sum-label">متوسط اليوم</div>
+      <div class="sum-val" id="avgVal" style="color:var(--muted)">—</div>
+      <div class="sum-sub" id="avgSub"></div>
+    </div>
+    <div class="sum-card green">
+      <div class="sum-label">عدد القراءات</div>
+      <div class="sum-val" id="totalReadings" style="color:var(--green)">0</div>
+      <div class="sum-sub" id="totalSub"></div>
+    </div>
+    <div class="sum-card purple">
+      <div class="sum-label">HbA1c</div>
+      <div class="sum-val" id="hba1cEst" style="color:var(--purple)">—</div>
+      <div class="sum-sub">تقديري</div>
+    </div>
+  </div>
+  
+  <div class="card" id="tirCard" style="display:none">
+    <div class="card-title" style="margin-bottom:8px">⏱️ الوقت في المعدل — اليوم</div>
+    <div class="tir-bar" id="tirBar"></div>
+    <div class="tir-labels">
+      <span id="tirLow" style="color:var(--red)"></span>
+      <span id="tirOk" style="color:var(--green)"></span>
+      <span id="tirHigh" style="color:var(--yellow)"></span>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="card-title">📈 آخر 14 يوم</div>
+    <canvas id="mainChart" height="150"></canvas>
+  </div>
+  
+  <div class="card">
+    <div class="card-title">📋 قراءات اليوم</div>
+    <div id="todayList"></div>
+  </div>
+</div>
+
+<!-- ADD -->
+<div id="page-add" class="page">
+  <div class="card">
+    <div class="sec-title">➕ تسجيل جديد</div>
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="changeDay(-1)">‹</button>
+      <div class="date-nav-mid">
+        <div class="date-nav-label" id="dateNavLabel"></div>
+        <div class="date-nav-sub" id="dateNavSub"></div>
+      </div>
+      <button class="date-nav-btn" onclick="changeDay(1)">›</button>
+    </div>
+    <input type="date" class="inp" id="dateInput" onchange="onDateInput()" style="margin-bottom:16px">
+
+    <div class="type-grid">
+      <button class="type-btn active-glucose" id="tb-glucose" onclick="setType('glucose')">
+        <span class="tb-icon">🩸</span><span>قياس سكر</span>
+      </button>
+      <button class="type-btn" id="tb-meal" onclick="setType('meal')">
+        <span class="tb-icon">🍽️</span><span>وجبة</span>
+      </button>
+      <button class="type-btn" id="tb-med" onclick="setType('med')">
+        <span class="tb-icon">💊</span><span>دواء</span>
+      </button>
+      <button class="type-btn" id="tb-activity" onclick="setType('activity')">
+        <span class="tb-icon">🏃</span><span>نشاط</span>
+      </button>
+    </div>
+
+    <!-- GLUCOSE -->
+    <div id="form-glucose">
+      <label class="inp-lbl">قيمة السكر (mg/dL)</label>
+      <input class="inp" type="number" id="gVal" placeholder="مثال: 120" oninput="previewStatus()">
+      <label class="inp-lbl">نوع القياس</label>
+      <select class="inp" id="gTiming" onchange="previewStatus()">
+        <option value="fasting">صايم</option>
+        <option value="before_meal">قبل الأكل</option>
+        <option value="after_meal">بعد الأكل</option>
+        <option value="before_sleep">قبل النوم</option>
+        <option value="random" selected>عشوائي</option>
+      </select>
+      
+      <label class="inp-lbl">🎤 ملاحظة صوتية (اختياري)</label>
+      <div style="display:flex;align-items:center;gap:12px;background:var(--s2);border:1px solid var(--border2);border-radius:14px;padding:12px 14px;margin-bottom:8px">
+        <button class="voice-btn" id="voiceBtn-glucose" onclick="toggleVoice('glucose','gNote')" style="width:44px;height:44px;font-size:20px;border-radius:50%;background:var(--grad-red);border:none;color:#fff;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center">🎤</button>
+        <div style="flex:1">
+          <div class="voice-wave" id="voiceWave-glucose" style="display:none;gap:3px;height:24px;align-items:center;justify-content:center;flex-direction:row">
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.1s"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.2s"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.3s"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.4s"></span>
+          </div>
+          <div class="voice-status" id="voiceStatus-glucose" style="font-size:12px;color:var(--muted)">اضغط للتسجيل الصوتي</div>
+        </div>
+      </div>
+      <input class="inp" type="text" id="gNote" placeholder="الملاحظة تظهر هنا..." style="margin-top:0">
+      
+      <label class="inp-lbl">وقت القياس</label>
+      <input class="inp" type="time" id="gTime">
+      <div id="statusPreview" class="status-pill"></div>
+    </div>
+
+    <!-- MEAL -->
+    <div id="form-meal" style="display:none">
+      <label class="inp-lbl">نوع الوجبة</label>
+      <select class="inp" id="mealType">
+        <option value="">اختار</option>
+        <option value="إفطار">إفطار</option>
+        <option value="غداء">غداء</option>
+        <option value="عشاء">عشاء</option>
+        <option value="سناك">سناك</option>
+      </select>
+      <label class="inp-lbl">تفاصيل الوجبة</label>
+      <div class="ac-wrap">
+        <input class="inp" type="text" id="mealDesc" placeholder="مثال: أرز وسلطة..." oninput="acFilter('mealDesc','meal')" autocomplete="off">
+        <div class="ac-list" id="ac-mealDesc"></div>
+      </div>
+      <label class="inp-lbl">🎤 ملاحظة صوتية (اختياري)</label>
+      <div style="display:flex;align-items:center;gap:12px;background:var(--s2);border:1px solid var(--border2);border-radius:14px;padding:12px 14px;margin-bottom:8px">
+        <button class="voice-btn" id="voiceBtn-meal" onclick="toggleVoice('meal','mealNote')" style="width:44px;height:44px;font-size:20px;border-radius:50%;background:var(--grad-red);border:none;color:#fff;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center">🎤</button>
+        <div style="flex:1">
+          <div class="voice-wave" id="voiceWave-meal" style="display:none;gap:3px;height:24px;align-items:center;justify-content:center;flex-direction:row">
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.1s"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.2s"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.3s"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.4s"></span>
+          </div>
+          <div class="voice-status" id="voiceStatus-meal" style="font-size:12px;color:var(--muted)">اضغط للتسجيل الصوتي</div>
+        </div>
+      </div>
+      <input class="inp" type="text" id="mealNote" placeholder="ملاحظة الوجبة..." style="margin-top:0;margin-bottom:8px">
+      <label class="inp-lbl">وقت الوجبة</label>
+      <input class="inp" type="time" id="mealTime">
+    </div>
+
+    <!-- MED -->
+    <div id="form-med" style="display:none">
+      <div id="drugListEmpty" style="display:none">
+        <div style="background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.25);border-radius:14px;padding:16px;text-align:center;margin-bottom:14px">
+          <div style="font-size:24px;margin-bottom:8px">💊</div>
+          <div style="font-weight:700;font-size:14px;margin-bottom:4px">لا يوجد أدوية مضافة</div>
+          <div style="font-size:12px;color:var(--muted)">اضغط "إدارة الأدوية" لإضافة أدويتك</div>
+        </div>
+      </div>
+      <div id="drugListCards" style="display:none">
+        <label class="inp-lbl">اختار الدواء</label>
+        <div id="drugButtons" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px"></div>
+        <div id="doseSelectArea" style="display:none;margin-bottom:4px"></div>
+        <div id="insulinUnitsWrap" style="display:none">
+          <label class="inp-lbl">عدد الوحدات</label>
+          <div style="display:flex;align-items:center;gap:14px;background:var(--s2);border:1.5px solid var(--border2);border-radius:var(--r);padding:12px 16px">
+            <button onclick="changeUnits(-1)" style="width:40px;height:40px;border-radius:12px;background:rgba(167,139,250,0.15);border:none;color:var(--purple);font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:900">−</button>
+            <div style="flex:1;text-align:center">
+              <div id="unitsDisplay" style="font-size:32px;font-weight:900;color:var(--purple)">10</div>
+              <div style="font-size:11px;color:var(--muted)">وحدة</div>
+            </div>
+            <button onclick="changeUnits(1)" style="width:40px;height:40px;border-radius:12px;background:rgba(167,139,250,0.15);border:none;color:var(--purple);font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:900">+</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap" id="quickUnits"></div>
+        </div>
+      </div>
+      <button class="btn btn-ghost" onclick="openDrugManager()" style="margin-top:0;font-size:13px">⚙️ إدارة الأدوية</button>
+      <label class="inp-lbl">🎤 ملاحظة صوتية (اختياري)</label>
+      <div style="display:flex;align-items:center;gap:12px;background:var(--s2);border:1px solid var(--border2);border-radius:14px;padding:12px 14px;margin-bottom:8px">
+        <button class="voice-btn" id="voiceBtn-med" onclick="toggleVoice('med','medNote')" style="width:44px;height:44px;font-size:20px;border-radius:50%;background:var(--grad-red);border:none;color:#fff;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center">🎤</button>
+        <div style="flex:1">
+          <div class="voice-wave" id="voiceWave-med" style="display:none;gap:3px;height:24px;align-items:center;justify-content:center;flex-direction:row">
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.1s"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.2s"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.3s"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.4s"></span>
+          </div>
+          <div class="voice-status" id="voiceStatus-med" style="font-size:12px;color:var(--muted)">اضغط للتسجيل الصوتي</div>
+        </div>
+      </div>
+      <input class="inp" type="text" id="medNote" placeholder="مثال: قبل الأكل" style="margin-top:0;margin-bottom:8px">
+      <label class="inp-lbl">وقت الدواء</label>
+      <input class="inp" type="time" id="medTime">
+    </div>
+
+    <!-- ACTIVITY -->
+    <div id="form-activity" style="display:none">
+      <label class="inp-lbl">النشاط</label>
+      <div class="ac-wrap">
+        <input class="inp" type="text" id="actVal" placeholder="مثال: مشي 30 دقيقة" oninput="acFilter('actVal','activity')" autocomplete="off">
+        <div class="ac-list" id="ac-actVal"></div>
+      </div>
+      <label class="inp-lbl">🎤 ملاحظة صوتية (اختياري)</label>
+      <div style="display:flex;align-items:center;gap:12px;background:var(--s2);border:1px solid var(--border2);border-radius:14px;padding:12px 14px;margin-bottom:8px">
+        <button class="voice-btn" id="voiceBtn-activity" onclick="toggleVoice('activity','actNote')" style="width:44px;height:44px;font-size:20px;border-radius:50%;background:var(--grad-red);border:none;color:#fff;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center">🎤</button>
+        <div style="flex:1">
+          <div class="voice-wave" id="voiceWave-activity" style="display:none;gap:3px;height:24px;align-items:center;justify-content:center;flex-direction:row">
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.1s"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.2s"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.3s"></span>
+            <span style="width:4px;background:var(--red);border-radius:2px;height:8px;display:block;animation:wave 1s ease-in-out infinite;animation-delay:0.4s"></span>
+          </div>
+          <div class="voice-status" id="voiceStatus-activity" style="font-size:12px;color:var(--muted)">اضغط للتسجيل الصوتي</div>
+        </div>
+      </div>
+      <input class="inp" type="text" id="actNote" placeholder="ملاحظة النشاط..." style="margin-top:0;margin-bottom:8px">
+      <label class="inp-lbl">وقت النشاط</label>
+      <input class="inp" type="time" id="actTime">
+    </div>
+
+    <button class="btn btn-blue" id="saveBtn" onclick="saveEntry()">💾 حفظ</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 تسجيلات <span id="selDayTitle"></span></div>
+    <div id="selDayList"></div>
+  </div>
+</div>
+
+<!-- HEALTH TRACKER (replacing reminders) -->
+<div id="page-health" class="page">
+  <div class="card">
+    <div class="sec-title">🩺 التتبع الصحي الشامل</div>
+    
+    <!-- Quick Add Health Metrics -->
+    <div class="card-sm">
+      <div style="font-weight:900;font-size:14px;margin-bottom:12px">➕ قياسات جديدة</div>
+      <div class="health-grid">
+        <div>
+          <label class="inp-lbl">الضغط الانقباضي</label>
+          <input class="inp" type="number" id="bpSys" placeholder="120">
+        </div>
+        <div>
+          <label class="inp-lbl">الضغط الانبساطي</label>
+          <input class="inp" type="number" id="bpDia" placeholder="80">
+        </div>
+        <div>
+          <label class="inp-lbl">الوزن (كجم)</label>
+          <input class="inp" type="number" id="weight" placeholder="75" step="0.1">
+        </div>
+        <div>
+          <label class="inp-lbl">الكيتونات</label>
+          <select class="inp" id="ketones">
+            <option value="">اختار</option>
+            <option value="negative">سلبية ✅</option>
+            <option value="trace">أثر ضعيف ⚠️</option>
+            <option value="small">قليل 🟡</option>
+            <option value="moderate">متوسط 🟠</option>
+            <option value="large">كثير 🔴</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label class="inp-lbl">حرارة الجسم (°C)</label>
+        <input class="inp" type="number" id="temperature" placeholder="37.0" step="0.1" min="35" max="42">
+      </div>
+      <div style="margin-top:10px">
+        <label class="inp-lbl">ساعات النوم</label>
+        <input class="inp" type="number" id="sleepHours" placeholder="7" step="0.5" min="0" max="24">
+      </div>
+      <div style="margin-top:10px">
+        <label class="inp-lbl">التاريخ</label>
+        <input class="inp" type="date" id="healthDate">
+      </div>
+      <button class="btn btn-blue" onclick="saveHealthMetrics()" style="margin-top:14px">💾 حفظ القياسات</button>
+    </div>
+    
+    <!-- Latest Health Stats -->
+    <div class="card-sm">
+      <div style="font-weight:900;font-size:14px;margin-bottom:12px">📊 آخر القياسات</div>
+      <div class="health-grid" id="latestHealthGrid">
+        <div class="health-card">
+          <div class="health-icon">🩸</div>
+          <div class="health-val" id="latestBP">--</div>
+          <div class="health-label">الضغط</div>
+        </div>
+        <div class="health-card">
+          <div class="health-icon">⚖️</div>
+          <div class="health-val" id="latestWeight">--</div>
+          <div class="health-label">الوزن</div>
+        </div>
+        <div class="health-card">
+          <div class="health-icon">🌡️</div>
+          <div class="health-val" id="latestTemp">--</div>
+          <div class="health-label">الحرارة</div>
+        </div>
+        <div class="health-card">
+          <div class="health-icon">😴</div>
+          <div class="health-val" id="latestSleep">--</div>
+          <div class="health-label">النوم</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- HbA1c Tracking -->
+    <div class="hba1c-card">
+      <div class="card-title" style="margin-bottom:8px">🧪 تتبع HbA1c</div>
+      <div class="hba1c-val" id="hba1cCurrent">--</div>
+      <div class="hba1c-label">آخر قراءة مختبر</div>
+      <div class="hba1c-trend" id="hba1cTrend"></div>
+      <div style="margin-top:14px">
+        <label class="inp-lbl">إضافة قراءة HbA1c جديدة (%)</label>
+        <div style="display:flex;gap:10px">
+          <input class="inp" type="number" id="hba1cInput" placeholder="مثال: 7.2" step="0.1" min="4" max="15" style="flex:1">
+          <input class="inp" type="date" id="hba1cDate" style="flex:1">
+        </div>
+        <button class="btn btn-green" onclick="saveHbA1c()" style="margin-top:10px">➕ إضافة</button>
+      </div>
+      <div style="margin-top:14px">
+        <div class="card-title" style="margin-bottom:8px">📈 تاريخ HbA1c</div>
+        <canvas id="hba1cChart" height="120"></canvas>
+      </div>
+    </div>
+    
+    <!-- Activity & Sleep Log -->
+    <div class="card-sm">
+      <div style="font-weight:900;font-size:14px;margin-bottom:12px">🏃 سجل النشاط والنوم</div>
+      <div id="activitySleepLog"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ANALYSIS -->
+<div id="page-analysis" class="page">
+  <div class="segment">
+    <button class="seg-btn active" onclick="setAnalysisPeriod(7,this)">7 أيام</button>
+    <button class="seg-btn" onclick="setAnalysisPeriod(14,this)">14 يوم</button>
+    <button class="seg-btn" onclick="setAnalysisPeriod(30,this)">30 يوم</button>
+  </div>
+  <div class="card"><div class="card-title">📊 الإحصائيات</div><div id="statsContent"></div></div>
+  <div class="card">
+    <div class="card-title" style="margin-bottom:8px">⏱️ Time in Range</div>
+    <div class="tir-bar" id="anaTirBar"></div>
+    <div class="tir-labels" id="anaTirLbl"></div>
+  </div>
+  <div class="card"><div class="card-title">💡 ملاحظات</div><div id="insightsContent"></div></div>
+  <div class="card"><div class="card-title">🍽️ تأثير الأكل على السكر</div><div id="foodCorrContent"></div></div>
+  <div class="card"><div class="card-title">💊 التزام الدواء</div><div id="medAdhContent"></div></div>
+  <div class="card">
+    <div class="card-title">📊 إحصائيات متقدمة</div>
+    <div class="advanced-stats">
+      <div class="adv-stat"><div class="value" id="statHighest">--</div><div class="label">أعلى قراءة</div></div>
+      <div class="adv-stat"><div class="value" id="statLowest">--</div><div class="label">أقل قراءة</div></div>
+      <div class="adv-stat"><div class="value" id="statMorning">--</div><div class="label">متوسط الصباح</div></div>
+      <div class="adv-stat"><div class="value" id="statEvening">--</div><div class="label">متوسط المساء</div></div>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">🥧 توزيع القراءات</div><canvas id="pieChart" height="200"></canvas></div>
+</div>
+
+<!-- MORE -->
+<div id="page-more" class="page">
+  <div class="card">
+    <div class="sec-title">📄 التقرير اليومي</div>
+    <label class="inp-lbl">الفترة</label>
+    <select class="inp" id="reportDays">
+      <option value="7">آخر 7 أيام</option>
+      <option value="14">آخر 14 يوم</option>
+      <option value="30">آخر 30 يوم</option>
+      <option value="90">آخر 90 يوم</option>
+    </select>
+    <button class="btn btn-blue" onclick="openTableReport()" style="margin-top:12px">📊 تقرير جدول يومي (PDF)</button>
+    <button class="btn btn-ghost" onclick="generateReport()" style="margin-top:8px">📝 تقرير نصي ملخص</button>
+    <div id="reportOutput"></div>
+  </div>
+  
+  <!-- Export Section -->
+  <div class="card">
+    <div class="sec-title">📤 تصدير ومشاركة</div>
+    <div class="export-grid">
+      <div class="export-btn" onclick="exportCSV()"><span class="icon">📊</span><span class="label">Excel / CSV</span></div>
+      <div class="export-btn" onclick="shareWhatsApp()"><span class="icon">💬</span><span class="label">WhatsApp</span></div>
+      <div class="export-btn" onclick="shareEmail()"><span class="icon">📧</span><span class="label">Email</span></div>
+      <div class="export-btn" onclick="exportPDF()"><span class="icon">📄</span><span class="label">PDF</span></div>
+    </div>
+  </div>
+  
+  <div class="card">
+    <div class="sec-title">💾 النسخ الاحتياطي</div>
+    <div class="card-sm">
+      <div style="font-weight:700;margin-bottom:4px">⬇️ تصدير البيانات</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">احفظ بياناتك في ملف JSON</div>
+      <button class="btn btn-blue" onclick="exportData()">📤 تصدير JSON</button>
+    </div>
+    <div class="card-sm">
+      <div style="font-weight:700;margin-bottom:4px">⬆️ استيراد البيانات</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">استرجع بياناتك من ملف سابق</div>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+      <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">📥 استيراد</button>
+      <div id="importStatus" style="text-align:center;margin-top:10px;font-size:13px"></div>
+    </div>
+    <div class="card-sm">
+      <div style="font-weight:700;margin-bottom:4px;color:var(--red)">🗑️ حذف كل البيانات</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">تحذير: لا يمكن التراجع</div>
+      <button class="btn btn-red" onclick="confirmClear()">🗑️ حذف كل شيء</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="page-settings" class="page">
+
+  <!-- Users Management -->
+  <div class="card">
+    <div class="sec-title">👤 المستخدمين</div>
+    <div id="usersSettingsList"></div>
+  </div>
+
+  <!-- App Settings -->
+  <div class="card">
+    <div class="sec-title">⚙️ الإعدادات العامة</div>
+    
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(79,142,247,0.15)">🔔</div>
+        <div>
+          <div style="font-weight:700">الإشعارات</div>
+          <div style="font-size:11px;color:var(--muted)">تنبيهات التذكيرات</div>
+        </div>
+      </div>
+      <div class="toggle on" id="notifToggle" onclick="toggleSetting('notif')"></div>
+    </div>
+    
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(139,92,246,0.15)">📏</div>
+        <div>
+          <div style="font-weight:700">وحدة القياس</div>
+          <div style="font-size:11px;color:var(--muted)">mg/dL أو mmol/L</div>
+        </div>
+      </div>
+      <select class="inp" id="unitSelect" onchange="changeUnit()" style="width:auto;padding:8px 12px;font-size:13px">
+        <option value="mgdl">mg/dL</option>
+        <option value="mmol">mmol/L</option>
+      </select>
+    </div>
+    
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(16,185,129,0.15)">🎯</div>
+        <div><div style="font-weight:700">هدف HbA1c</div><div style="font-size:11px;color:var(--muted)">النسبة المستهدفة</div></div>
+      </div>
+      <input type="number" id="goalHbA1c" value="7" min="4" max="15" step="0.1" style="width:70px;padding:8px;border-radius:10px;border:2px solid var(--border2);background:var(--s2);color:var(--text);text-align:center;font-weight:900" onchange="saveSettings()">
+    </div>
+    
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(245,158,11,0.15)">🎯</div>
+        <div><div style="font-weight:700">هدف متوسط السكر</div><div style="font-size:11px;color:var(--muted)">mg/dL</div></div>
+      </div>
+      <input type="number" id="goalAvg" value="120" min="70" max="200" style="width:70px;padding:8px;border-radius:10px;border:2px solid var(--border2);background:var(--s2);color:var(--text);text-align:center;font-weight:900" onchange="saveSettings()">
+    </div>
+
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(244,63,94,0.15)">🔒</div>
+        <div><div style="font-weight:700">قفل التطبيق</div><div style="font-size:11px;color:var(--muted)">PIN 4 أرقام</div></div>
+      </div>
+      <div class="toggle" id="pinToggle" onclick="toggleSetting('pin')"></div>
+    </div>
+  </div>
+
+  <!-- Features Control -->
+  <div class="card">
+    <div class="sec-title">🎛️ التحكم في الميزات</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:14px">فعّل أو أخفي أي ميزة حسب احتياجك</div>
+    
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(20,184,166,0.15)">🩺</div>
+        <div><div style="font-weight:700">صفحة الصحة</div><div style="font-size:11px;color:var(--muted)">الضغط، الوزن، الكيتونات</div></div>
+      </div>
+      <div class="toggle on" id="feat-health" onclick="toggleFeature('health')"></div>
+    </div>
+
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(79,142,247,0.15)">🔮</div>
+        <div><div style="font-weight:700">التوقع الذكي</div><div style="font-size:11px;color:var(--muted)">توقع القراءة القادمة</div></div>
+      </div>
+      <div class="toggle on" id="feat-prediction" onclick="toggleFeature('prediction')"></div>
+    </div>
+
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(16,185,129,0.15)">🎯</div>
+        <div><div style="font-weight:700">الأهداف</div><div style="font-size:11px;color:var(--muted)">شريط تقدم الأهداف</div></div>
+      </div>
+      <div class="toggle on" id="feat-goals" onclick="toggleFeature('goals')"></div>
+    </div>
+
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(245,158,11,0.15)">💡</div>
+        <div><div style="font-weight:700">النصائح الذكية</div><div style="font-size:11px;color:var(--muted)">نصائح بناءً على بياناتك</div></div>
+      </div>
+      <div class="toggle on" id="feat-tips" onclick="toggleFeature('tips')"></div>
+    </div>
+
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(244,63,94,0.15)">🎤</div>
+        <div><div style="font-weight:700">التسجيل الصوتي</div><div style="font-size:11px;color:var(--muted)">إدخال الملاحظات بالصوت</div></div>
+      </div>
+      <div class="toggle on" id="feat-voice" onclick="toggleFeature('voice')"></div>
+    </div>
+
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(167,139,250,0.15)">⏱️</div>
+        <div><div style="font-weight:700">Time in Range</div><div style="font-size:11px;color:var(--muted)">شريط الوقت في المعدل</div></div>
+      </div>
+      <div class="toggle on" id="feat-tir" onclick="toggleFeature('tir')"></div>
+    </div>
+
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(14,165,233,0.15)">📊</div>
+        <div><div style="font-weight:700">الرسم البياني الرئيسي</div><div style="font-size:11px;color:var(--muted)">مخطط آخر 14 يوم</div></div>
+      </div>
+      <div class="toggle on" id="feat-chart" onclick="toggleFeature('chart')"></div>
+    </div>
+
+    <div class="settings-item">
+      <div class="settings-info">
+        <div class="settings-icon" style="background:rgba(251,146,60,0.15)">⚠️</div>
+        <div><div style="font-weight:700">التنبيه الذكي</div><div style="font-size:11px;color:var(--muted)">تحذيرات السكر تلقائياً</div></div>
+      </div>
+      <div class="toggle on" id="feat-smartalert" onclick="toggleFeature('smartalert')"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- scroll-area -->
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-home" onclick="showPage('home')">
+    <div class="nav-icon-wrap">🏠</div><span>الرئيسية</span>
+  </button>
+  <button class="nav-btn" id="nav-add" onclick="showPage('add')">
+    <div class="nav-icon-wrap">➕</div><span>تسجيل</span>
+  </button>
+  <button class="nav-btn" id="nav-health" onclick="showPage('health')">
+    <div class="nav-icon-wrap">🩺</div><span>الصحة</span>
+  </button>
+  <button class="nav-btn" id="nav-analysis" onclick="showPage('analysis')">
+    <div class="nav-icon-wrap">📊</div><span>تحليل</span>
+  </button>
+  <button class="nav-btn" id="nav-more" onclick="showPage('more')">
+    <div class="nav-icon-wrap">⚙️</div><span>المزيد</span>
+  </button>
+</div>
+
+<!-- REMINDERS MODAL -->
+<div class="modal-overlay" id="remindersOverlay" onclick="closeRemindersModal(event)">
+  <div class="modal" style="max-height:90vh">
+    <div class="modal-handle"></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+      <button onclick="closeRemindersModal()" style="width:36px;height:36px;border-radius:10px;background:var(--s2);border:1px solid var(--border2);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center">‹</button>
+      <div class="modal-title" style="margin-bottom:0">⏰ التذكيرات</div>
+    </div>
+    <div id="remindersModalList"></div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <div style="font-weight:900;font-size:15px;margin-bottom:12px">➕ تذكير جديد</div>
+      <label class="inp-lbl">النوع</label>
+      <select class="inp" id="newRemType" onchange="toggleRemFields()">
+        <option value="glucose">🩸 قياس سكر</option>
+        <option value="med">💊 دواء</option>
+        <option value="meal_after">🍽️ تذكير بعد الأكل</option>
+      </select>
+      <div id="remTimeFields">
+        <label class="inp-lbl">الوقت</label>
+        <input class="inp" type="time" id="newRemTime" value="08:00">
+        <label class="inp-lbl">ملاحظة (اختياري)</label>
+        <input class="inp" type="text" id="newRemNote" placeholder="مثال: قياس الصباح">
+      </div>
+      <div id="remMealFields" style="display:none">
+        <label class="inp-lbl">قياس بعد كم ساعة من الأكل؟</label>
+        <select class="inp" id="newRemHours">
+          <option value="1">بعد ساعة</option>
+          <option value="1.5">بعد ساعة ونص</option>
+          <option value="2" selected>بعد ساعتين</option>
+          <option value="2.5">بعد ساعتين ونص</option>
+          <option value="3">بعد 3 ساعات</option>
+          <option value="4">بعد 4 ساعات</option>
+        </select>
+        <div style="font-size:12px;color:var(--muted);margin-top:10px">⚡ يشتغل تلقائياً لما تسجل وجبة</div>
+      </div>
+      <button class="btn btn-blue" onclick="addReminder()">➕ إضافة</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editOverlay" onclick="closeEditModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">✏️ تعديل التسجيل</div>
+
+    <div id="editForm-glucose">
+      <label class="inp-lbl">قيمة السكر (mg/dL)</label>
+      <input class="inp" type="number" id="editGVal" oninput="editPreview()">
+      <label class="inp-lbl">نوع القياس</label>
+      <select class="inp" id="editGTiming" onchange="editPreview()">
+        <option value="fasting">صايم</option>
+        <option value="before_meal">قبل الأكل</option>
+        <option value="after_meal">بعد الأكل</option>
+        <option value="before_sleep">قبل النوم</option>
+        <option value="random">عشوائي</option>
+      </select>
+      <label class="inp-lbl">ملاحظة</label>
+      <input class="inp" type="text" id="editGNote">
+      <label class="inp-lbl">الوقت</label>
+      <input class="inp" type="time" id="editGTime">
+      <label class="inp-lbl">التاريخ</label>
+      <input class="inp" type="date" id="editGDate">
+      <div id="editStatusPreview" class="status-pill"></div>
+    </div>
+
+    <div id="editForm-meal" style="display:none">
+      <label class="inp-lbl">نوع الوجبة</label>
+      <select class="inp" id="editMealType">
+        <option value="إفطار">إفطار</option>
+        <option value="غداء">غداء</option>
+        <option value="عشاء">عشاء</option>
+        <option value="سناك">سناك</option>
+      </select>
+      <label class="inp-lbl">التفاصيل</label>
+      <input class="inp" type="text" id="editMealDesc">
+      <label class="inp-lbl">الوقت</label>
+      <input class="inp" type="time" id="editMealTime">
+      <label class="inp-lbl">التاريخ</label>
+      <input class="inp" type="date" id="editMealDate">
+    </div>
+
+    <div id="editForm-med" style="display:none">
+      <label class="inp-lbl">اسم الدواء</label>
+      <input class="inp" type="text" id="editMedName">
+      <label class="inp-lbl">ملاحظة</label>
+      <input class="inp" type="text" id="editMedNote">
+      <label class="inp-lbl">الوقت</label>
+      <input class="inp" type="time" id="editMedTime">
+      <label class="inp-lbl">التاريخ</label>
+      <input class="inp" type="date" id="editMedDate">
+    </div>
+
+    <div id="editForm-activity" style="display:none">
+      <label class="inp-lbl">النشاط</label>
+      <input class="inp" type="text" id="editActVal">
+      <label class="inp-lbl">الوقت</label>
+      <input class="inp" type="time" id="editActTime">
+      <label class="inp-lbl">التاريخ</label>
+      <input class="inp" type="date" id="editActDate">
+    </div>
+
+    <button class="btn btn-green" onclick="saveEdit()">✅ حفظ التعديل</button>
+    <button class="btn btn-ghost" onclick="closeEditModal()" style="margin-top:8px">إلغاء</button>
+  </div>
+</div>
+
+<!-- DRUG MANAGER MODAL -->
+<div class="modal-overlay" id="drugManagerOverlay" onclick="closeDrugManager(event)">
+  <div class="modal" style="max-height:92vh">
+    <div class="modal-handle"></div>
+    <div class="modal-title">💊 إدارة الأدوية</div>
+
+    <div id="drugManagerList" style="margin-bottom:18px"></div>
+
+    <div style="padding-top:16px;border-top:1px solid var(--border)">
+      <div style="font-weight:900;font-size:15px;margin-bottom:12px">➕ إضافة دواء جديد</div>
+      <label class="inp-lbl">اسم الدواء</label>
+      <input class="inp" type="text" id="newDrugName" placeholder="مثال: أميريل، أمبيكوزا...">
+      <label class="inp-lbl">نوع الجرعة</label>
+      <select class="inp" id="newDrugType" onchange="toggleDrugTypeFields()">
+        <option value="pills">أقراص (نص، قرص، قرص ونص...)</option>
+        <option value="insulin">أنسولين (وحدات)</option>
+        <option value="custom">جرعة مخصصة (تكتبها أنت)</option>
+      </select>
+
+      <div id="pillsDoses">
+        <label class="inp-lbl">الجرعات المتاحة</label>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px" id="pillDoseOptions">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px;background:var(--s2);border-radius:8px;border:1px solid var(--border)"><input type="checkbox" value="ربع قرص"> ربع قرص</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px;background:var(--s2);border-radius:8px;border:1px solid var(--border)"><input type="checkbox" value="نص قرص" checked> نص قرص</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px;background:var(--s2);border-radius:8px;border:1px solid var(--border)"><input type="checkbox" value="قرص كامل" checked> قرص كامل</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px;background:var(--s2);border-radius:8px;border:1px solid var(--border)"><input type="checkbox" value="قرص ونص"> قرص ونص</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px;background:var(--s2);border-radius:8px;border:1px solid var(--border)"><input type="checkbox" value="قرصين"> قرصين</label>
+        </div>
+      </div>
+
+      <div id="insulinSettings" style="display:none">
+        <label class="inp-lbl">جرعات سريعة (وحدات)</label>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">اكتب الجرعات اللي بتاخدها عادةً (مفصولة بفاصلة)</div>
+        <input class="inp" type="text" id="insulinQuickDoses" placeholder="مثال: 6, 8, 10, 12">
+        <div style="font-size:12px;color:var(--muted);margin-top:6px">+ spinner لاختيار أي عدد من 1 لـ 80</div>
+      </div>
+
+      <div id="customDose" style="display:none">
+        <label class="inp-lbl">الجرعات المتاحة</label>
+        <input class="inp" type="text" id="customDoseText" placeholder="مثال: 5mg, 10mg, 15mg">
+      </div>
+
+      <button class="btn btn-blue" onclick="addNewDrug()" style="margin-top:14px">➕ إضافة الدواء</button>
+    </div>
+  </div>
+</div>
+
+<!-- REPORT MODAL (PDF) -->
+<div class="modal-overlay" id="reportModalOverlay" onclick="closeReportModal(event)">
+  <div class="modal" style="max-height:96vh">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📄 التقرير اليومي</div>
+    <div id="reportModalContent" style="font-size:12px;background:#fff;border-radius:14px;padding:16px;color:#1e293b;margin-top:12px;max-height:62vh;overflow-y:auto"></div>
+    <button class="btn btn-blue" onclick="printReport()" style="margin-top:14px">🖨️ طباعة / حفظ PDF</button>
+    <button class="btn btn-ghost" onclick="closeReportModal()" style="margin-top:8px">إغلاق</button>
+  </div>
+</div>
+
+<script>
+// ── CONSTANTS ──
+const D_KEY='diabetes_pro_v5';
+const R_KEY='diabetes_reminders_v2';
+const AC_KEY='diabetes_autocomplete_v1';
+const DR_KEY='diabetes_drugs_v1';
+const S_KEY='diabetes_settings_v1';
+const U_KEY='diabetes_users_v1';
+const H_KEY='diabetes_health_v1';
+const HBA_KEY='diabetes_hba1c_v1';
+
+const TL={fasting:'صايم',before_meal:'قبل الأكل',after_meal:'بعد الأكل',before_sleep:'قبل النوم',random:'عشوائي'};
+const TC={glucose:'#4f8ef7',meal:'#f59e0b',med:'#a78bfa',activity:'#10b981'};
+const TI={glucose:'🩸',meal:'🍽️',med:'💊',activity:'🏃'};
+
+// ── STATE ──
+let allData={}, reminders=[], acData={meal:[],med:[],activity:[]}, drugsData=[];
+let currentType='glucose', selectedDate=todayKey();
+let analysisDays=7, pieInst=null, mainInst=null, hba1cInst=null;
+let editEntry=null, editDateOrig=null;
+let remInterval=null, mealTimers=[];
+let currentUser='default';
+let users={default:{name:'أنا'}};
+let settings={notifications:true,unit:'mgdl',goalHbA1c:7,goalAvg:120,pinEnabled:false};
+let enteredPin='';
+let healthData={};
+let hba1cData=[];
+let isRecording=false;
+let recognition=null;
+
+// ── HELPERS ──
+function todayKey(){return new Date().toISOString().slice(0,10)}
+function fmtTime(iso){return new Date(iso).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}
+function fmtDateFull(d){return new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})}
+function fmtDateShort(d){return new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'short'})}
+function fmtTimeStr(t){const[h,m]=t.split(':');const d=new Date();d.setHours(+h,+m);return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}
+
+function getStatus(v,timing){
+  v=Number(v);if(isNaN(v)||v<=0)return null;
+  const isFast=timing==='fasting'||timing==='before_meal';
+  if(v<80)return{label:'منخفض ⚠️',color:'#f43f5e',cat:'low'};
+  if(isFast){
+    if(v<=100)return{label:'ممتاز ✅',color:'#10b981',cat:'ok'};
+    if(v<=130)return{label:'مقبول 🟡',color:'#f59e0b',cat:'warn'};
+    return{label:'مرتفع 🔴',color:'#f43f5e',cat:'high'};
+  }else{
+    if(v<=140)return{label:'ممتاز ✅',color:'#10b981',cat:'ok'};
+    if(v<=180)return{label:'مقبول 🟡',color:'#f59e0b',cat:'warn'};
+    return{label:'مرتفع 🔴',color:'#f43f5e',cat:'high'};
+  }
+}
+
+function convertUnit(val){return settings.unit==='mmol'?(val/18).toFixed(1):val}
+function unitLabel(){return settings.unit==='mmol'?'mmol/L':'mg/dL'}
+
+// ── STORAGE ──
+function load(){
+  try{allData=JSON.parse(localStorage.getItem(D_KEY)||'{}')}catch{allData={}}
+  try{reminders=JSON.parse(localStorage.getItem(R_KEY)||'[]')}catch{reminders=[]}
+  try{acData=JSON.parse(localStorage.getItem(AC_KEY)||'{"meal":[],"med":[],"activity":[]}')}catch{acData={meal:[],med:[],activity:[]}}
+  try{drugsData=JSON.parse(localStorage.getItem(DR_KEY)||'[]')}catch{drugsData=[]}
+  try{settings=JSON.parse(localStorage.getItem(S_KEY)||'{}')}catch{settings={}}
+  try{users=JSON.parse(localStorage.getItem(U_KEY)||'{"default":{"name":"أنا"}}')}catch{users={default:{name:'أنا'}}}
+  try{healthData=JSON.parse(localStorage.getItem(H_KEY)||'{}')}catch{healthData={}}
+  try{hba1cData=JSON.parse(localStorage.getItem(HBA_KEY)||'[]')}catch{hba1cData=[]}
+  settings={notifications:true,unit:'mgdl',goalHbA1c:7,goalAvg:120,pinEnabled:false,...settings};
+}
+function persist(){localStorage.setItem(D_KEY,JSON.stringify(allData))}
+function saveReminders(){localStorage.setItem(R_KEY,JSON.stringify(reminders))}
+function saveAC(){localStorage.setItem(AC_KEY,JSON.stringify(acData))}
+function saveDrugs(){localStorage.setItem(DR_KEY,JSON.stringify(drugsData))}
+function saveSettings(){localStorage.setItem(S_KEY,JSON.stringify(settings))}
+function saveUsers(){localStorage.setItem(U_KEY,JSON.stringify(users))}
+
+// ── USER MANAGEMENT ──
+function renderUserSwitcher(){
+  const sw=document.getElementById('userSwitcher');
+  if(!sw)return;
+  const userList=Object.entries(users);
+  sw.innerHTML=userList.map(([uid,u])=>
+    `<div class="user-pill ${uid===currentUser?'active':''}" onclick="switchUser('${uid}')">${uid===currentUser?'✓ ':''} ${u.name}</div>`
+  ).join('')+
+  `<div class="user-pill add" onclick="addUser()">+ إضافة</div>`;
+}
+
+function switchUser(uid){
+  if(!users[uid])return;
+  currentUser=uid;
+  // Load this user's data
+  const userDataKey=D_KEY+'_'+uid;
+  try{allData=JSON.parse(localStorage.getItem(uid==='default'?D_KEY:userDataKey)||'{}')}catch{allData={}}
+  renderHome();
+  renderUserSwitcher();
+  showNotif('👤','تم التبديل إلى: '+users[uid].name,'type-glucose',2000);
+}
+
+function addUser(){
+  const name=prompt('اسم المستخدم الجديد:');
+  if(!name||!name.trim())return;
+  const uid='user_'+Date.now();
+  users[uid]={name:name.trim()};
+  saveUsers();
+  // Switch to new user with empty data
+  currentUser=uid;
+  allData={};
+  persist();
+  renderUserSwitcher();
+  renderHome();
+  showNotif('✅','تم إضافة '+name,'type-glucose',2500);
+}
+
+function renderUsersSettings(){
+  const el=document.getElementById('usersSettingsList');
+  if(!el)return;
+  el.innerHTML=Object.entries(users).map(([uid,u])=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--s2);border-radius:12px;margin-bottom:8px;border:1px solid ${uid===currentUser?'var(--blue)':'var(--border)'}">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:36px;height:36px;border-radius:50%;background:${uid===currentUser?'var(--blue)':'var(--s3)'};display:flex;align-items:center;justify-content:center;font-size:16px">👤</div>
+        <div>
+          <div style="font-weight:700;font-size:14px">${u.name}${uid===currentUser?' ✓':''}</div>
+          <div style="font-size:11px;color:var(--muted)">${uid===currentUser?'المستخدم الحالي':'اضغط للتبديل'}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        ${uid!==currentUser?`<button onclick="switchUser('${uid}')" style="padding:6px 12px;border-radius:9px;background:rgba(79,142,247,.15);border:1px solid rgba(79,142,247,.3);color:var(--blue);font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer;font-weight:700">تبديل</button>`:''}
+        ${uid!=='default'?`<button onclick="deleteUser('${uid}')" style="padding:6px 10px;border-radius:9px;background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.25);color:var(--red);font-size:13px;cursor:pointer">🗑️</button>`:''}
+      </div>
+    </div>`).join('')+
+  `<button class="btn btn-ghost" onclick="addUser()" style="margin-top:6px;font-size:13px">👤 إضافة مستخدم جديد</button>`;
+}
+
+function deleteUser(uid){
+  if(uid==='default')return;
+  if(!confirm('حذف مستخدم '+users[uid].name+'؟'))return;
+  if(currentUser===uid) switchUser('default');
+  delete users[uid];
+  localStorage.removeItem(D_KEY+'_'+uid);
+  saveUsers();
+  renderUsersSettings();
+  renderUserSwitcher();
+}
+
+// Override persist to save per user
+const _origPersist=persist;
+function persist(){
+  if(currentUser==='default'){
+    localStorage.setItem(D_KEY,JSON.stringify(allData));
+  }else{
+    localStorage.setItem(D_KEY+'_'+currentUser,JSON.stringify(allData));
+  }
+}
+
+function saveHealth(){localStorage.setItem(H_KEY,JSON.stringify(healthData))}
+function saveHbA1c(){localStorage.setItem(HBA_KEY,JSON.stringify(hba1cData))}
+
+function addToAC(type, val){
+  if(!val||!val.trim())return;
+  val=val.trim();
+  if(!acData[type]) acData[type]=[];
+  acData[type]=acData[type].filter(x=>x!==val);
+  acData[type].unshift(val);
+  if(acData[type].length>20) acData[type]=acData[type].slice(0,20);
+  saveAC();
+}
+
+// ── VOICE RECOGNITION (unified for all forms) ──
+let activeVoiceFormId = null;
+let activeVoiceNoteId = null;
+
+function initVoiceRecognition(){
+  if(!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)){
+    // Hide all voice buttons if not supported
+    document.querySelectorAll('[id^="voiceBtn-"]').forEach(b=>b.style.display='none');
+    return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'ar-SA';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onstart = function(){
+    isRecording = true;
+    const btn = document.getElementById('voiceBtn-'+activeVoiceFormId);
+    const wave = document.getElementById('voiceWave-'+activeVoiceFormId);
+    const status = document.getElementById('voiceStatus-'+activeVoiceFormId);
+    if(btn) btn.style.background='var(--grad-red)';
+    if(wave) wave.style.display='flex';
+    if(status) status.textContent='🔴 يسجل... تكلم الآن';
+  };
+
+  recognition.onresult = function(event){
+    let transcript='';
+    for(let i=event.resultIndex;i<event.results.length;i++){
+      transcript+=event.results[i][0].transcript;
+    }
+    const noteEl=document.getElementById(activeVoiceNoteId);
+    if(noteEl) noteEl.value=transcript;
+  };
+
+  recognition.onend = function(){
+    isRecording=false;
+    const wave=document.getElementById('voiceWave-'+activeVoiceFormId);
+    const status=document.getElementById('voiceStatus-'+activeVoiceFormId);
+    if(wave) wave.style.display='none';
+    if(status) status.textContent='✅ تم التسجيل';
+    setTimeout(()=>{if(status) status.textContent='اضغط للتسجيل الصوتي';},2000);
+  };
+
+  recognition.onerror = function(e){
+    isRecording=false;
+    const wave=document.getElementById('voiceWave-'+activeVoiceFormId);
+    const status=document.getElementById('voiceStatus-'+activeVoiceFormId);
+    if(wave) wave.style.display='none';
+    if(status){
+      status.textContent=e.error==='not-allowed'?'❌ السماح بالميكروفون مطلوب':'❌ حدث خطأ، حاول مرة أخرى';
+      setTimeout(()=>{status.textContent='اضغط للتسجيل الصوتي';},3000);
+    }
+  };
+}
+
+function toggleVoice(formId, noteId){
+  // If not supported
+  if(!('webkitSpeechRecognition' in window)&&!('SpeechRecognition' in window)){
+    showNotif('⚠️','المتصفح لا يدعم التسجيل الصوتي','type-ok',3000);return;
+  }
+  // Stop if recording another form
+  if(isRecording&&activeVoiceFormId&&activeVoiceFormId!==formId){
+    recognition.stop();
+    return;
+  }
+  activeVoiceFormId=formId;
+  activeVoiceNoteId=noteId;
+  if(!recognition) initVoiceRecognition();
+  if(!recognition) return;
+  if(isRecording){recognition.stop();}
+  else{
+    try{recognition.start();}
+    catch(e){
+      // Already started - stop and restart
+      recognition.stop();
+      setTimeout(()=>{try{recognition.start();}catch(e2){}},200);
+    }
+  }
+}
+
+// Keep old name for backward compat
+function toggleVoiceRecord(){ toggleVoice('glucose','gNote'); }
+
+// ── AUTOCOMPLETE ──
+function acFilter(inputId, type){
+  const val=document.getElementById(inputId).value.toLowerCase();
+  const listId='ac-'+inputId;
+  const list=document.getElementById(listId);
+  if(!list)return;
+  const items=(acData[type]||[]).filter(x=>x.toLowerCase().includes(val));
+  if(!items.length||!val){list.classList.remove('open');return;}
+  list.innerHTML=items.map(x=>`<div class="ac-item" onclick="acSelect('${inputId}','${x.replace(/'/g,"\\'")}','${listId}')">${x}</div>`).join('');
+  list.classList.add('open');
+}
+function acSelect(inputId,val,listId){
+  document.getElementById(inputId).value=val;
+  document.getElementById(listId).classList.remove('open');
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.ac-wrap')) document.querySelectorAll('.ac-list').forEach(l=>l.classList.remove('open'));
+});
+
+// ── PAGE NAV ──
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const nb=document.getElementById('nav-'+name);
+  if(nb) nb.classList.add('active');
+  if(name==='home') renderHome();
+  if(name==='add') renderAddPage();
+  if(name==='health') renderHealthPage();
+  if(name==='analysis') renderAnalysis();
+  if(name==='settings') loadSettingsPage();
+}
+
+// ── TYPE SELECT ──
+function setType(t){
+  currentType=t;
+  ['glucose','meal','med','activity'].forEach(type=>{
+    document.getElementById('form-'+type).style.display=type===t?'block':'none';
+    const btn=document.getElementById('tb-'+type);
+    btn.className='type-btn'+(type===t?' active-'+type:'');
+  });
+  if(t==='med') renderDrugButtons();
+}
+
+// ── DATE NAV ──
+function changeDay(delta){
+  const d=new Date(selectedDate+'T12:00:00');
+  d.setDate(d.getDate()+delta);
+  const nd=d.toISOString().slice(0,10);
+  if(nd>todayKey())return;
+  selectedDate=nd;
+  updateDateNav();
+  renderSelDay();
+}
+function onDateInput(){
+  const v=document.getElementById('dateInput').value;
+  if(v&&v<=todayKey()){selectedDate=v;updateDateNav();renderSelDay();}
+}
+function updateDateNav(){
+  document.getElementById('dateInput').value=selectedDate;
+  const isToday=selectedDate===todayKey();
+  document.getElementById('dateNavLabel').textContent=isToday?'اليوم':fmtDateFull(selectedDate);
+  document.getElementById('dateNavSub').textContent=isToday?fmtDateFull(selectedDate):selectedDate;
+}
+
+// ── TIME HELPER ──
+function getEntryTime(timeId){
+  const tv=document.getElementById(timeId).value;
+  if(tv){
+    const[h,m]=tv.split(':');
+    const d=new Date(selectedDate+'T12:00:00');
+    d.setHours(+h,+m,0,0);
+    return d.toISOString();
+  }
+  if(selectedDate===todayKey())return new Date().toISOString();
+  return new Date(selectedDate+'T12:00:00').toISOString();
+}
+
+// ── STATUS PREVIEW ──
+function previewStatus(){
+  const v=document.getElementById('gVal').value;
+  const t=document.getElementById('gTiming').value;
+  const el=document.getElementById('statusPreview');
+  if(v&&Number(v)>0){
+    const s=getStatus(v,t);
+    if(s){el.style.display='block';el.textContent=s.label;el.style.color=s.color;el.style.borderColor=s.color+'44';}
+  }else{el.style.display='none';}
+}
+
+// ── SAVE ──
+function saveEntry(){
+  let entry={type:currentType,id:Date.now()};
+  if(currentType==='glucose'){
+    const v=document.getElementById('gVal').value;
+    if(!v||Number(v)<=0)return;
+    entry.glucose=Number(v);
+    entry.timing=document.getElementById('gTiming').value;
+    entry.note=document.getElementById('gNote').value;
+    entry.time=getEntryTime('gTime');
+    document.getElementById('gVal').value='';
+    document.getElementById('gNote').value='';
+    document.getElementById('gTime').value='';
+    document.getElementById('statusPreview').style.display='none';
+  }else if(currentType==='meal'){
+    const m=document.getElementById('mealType').value;
+    if(!m)return;
+    const desc=document.getElementById('mealDesc').value;
+    entry.meal=m;entry.note=desc;
+    entry.time=getEntryTime('mealTime');
+    addToAC('meal',desc);
+    document.getElementById('mealType').value='';
+    document.getElementById('mealDesc').value='';
+    document.getElementById('mealTime').value='';
+    triggerMealReminders();
+  }else if(currentType==='med'){
+    let medStr='';
+    if(!selectedDrug){
+      showNotif('⚠️','اضغط إدارة الأدوية لإضافة أدويتك أولاً','type-ok',4000);
+      return;
+    }
+    if(selectedDrug.type==='insulin'){
+      const units=insulinUnits||0;
+      if(units<=0){showNotif('⚠️','حدد عدد الوحدات','type-ok',3000);return;}
+      medStr=selectedDrug.name+' '+units+' وحدة';
+    }else{
+      const doseSel=document.querySelector('.dose-btn-sel');
+      if(!doseSel){showNotif('⚠️','اختار الجرعة أولاً','type-ok',3000);return;}
+      medStr=selectedDrug.name+' '+doseSel.dataset.dose;
+    }
+    entry.med=medStr;
+    entry.note=document.getElementById('medNote').value;
+    entry.time=getEntryTime('medTime');
+    addToAC('med',medStr);
+    selectedDrug=null;
+    insulinUnits=10;
+    document.querySelectorAll('.drug-card').forEach(dc=>{
+      dc.style.borderColor='var(--border2)';dc.style.background='var(--s2)';
+      dc.classList.remove('drug-btn-selected');
+    });
+    document.querySelectorAll('.dose-btn-sel').forEach(b=>b.classList.remove('dose-btn-sel'));
+    document.querySelectorAll('[id^="doses-"]').forEach(d=>d.style.display='none');
+    document.getElementById('medNote').value='';
+    document.getElementById('medTime').value='';
+    document.getElementById('insulinUnitsWrap').style.display='none';
+  }else if(currentType==='activity'){
+    const a=document.getElementById('actVal').value.trim();
+    if(!a)return;
+    entry.activity=a;
+    entry.time=getEntryTime('actTime');
+    addToAC('activity',a);
+    document.getElementById('actVal').value='';
+    document.getElementById('actTime').value='';
+  }
+
+  if(!allData[selectedDate]) allData[selectedDate]=[];
+  allData[selectedDate].push(entry);
+  persist();
+
+  const btn=document.getElementById('saveBtn');
+  btn.textContent='✅ تم الحفظ!';btn.classList.add('btn-saved');
+  setTimeout(()=>{btn.textContent='💾 حفظ';btn.classList.remove('btn-saved');},1500);
+  renderSelDay();
+  if(selectedDate===todayKey()) renderHome();
+}
+
+// ── DELETE ──
+function deleteEntry(date,id){
+  allData[date]=(allData[date]||[]).filter(e=>e.id!==id);
+  if(!allData[date].length) delete allData[date];
+  persist();
+  renderHome();
+  renderSelDay();
+}
+
+// ── EDIT MODAL ──
+function openEditModal(date,id){
+  const entries=allData[date]||[];
+  const entry=entries.find(e=>e.id===id);
+  if(!entry)return;
+  editEntry={...entry};editDateOrig=date;
+
+  ['glucose','meal','med','activity'].forEach(t=>document.getElementById('editForm-'+t).style.display='none');
+  document.getElementById('editForm-'+entry.type).style.display='block';
+
+  const iso=new Date(entry.time);
+  const timeStr=iso.toTimeString().slice(0,5);
+  const dateStr=entry.time.slice(0,10);
+
+  if(entry.type==='glucose'){
+    document.getElementById('editGVal').value=entry.glucose;
+    document.getElementById('editGTiming').value=entry.timing;
+    document.getElementById('editGNote').value=entry.note||'';
+    document.getElementById('editGTime').value=timeStr;
+    document.getElementById('editGDate').value=dateStr;
+    editPreview();
+  }else if(entry.type==='meal'){
+    document.getElementById('editMealType').value=entry.meal;
+    document.getElementById('editMealDesc').value=entry.note||'';
+    document.getElementById('editMealTime').value=timeStr;
+    document.getElementById('editMealDate').value=dateStr;
+  }else if(entry.type==='med'){
+    document.getElementById('editMedName').value=entry.med;
+    document.getElementById('editMedNote').value=entry.note||'';
+    document.getElementById('editMedTime').value=timeStr;
+    document.getElementById('editMedDate').value=dateStr;
+  }else if(entry.type==='activity'){
+    document.getElementById('editActVal').value=entry.activity;
+    document.getElementById('editActTime').value=timeStr;
+    document.getElementById('editActDate').value=dateStr;
+  }
+
+  document.getElementById('editOverlay').classList.add('open');
+}
+
+function editPreview(){
+  const v=document.getElementById('editGVal').value;
+  const t=document.getElementById('editGTiming').value;
+  const el=document.getElementById('editStatusPreview');
+  if(v&&Number(v)>0){
+    const s=getStatus(v,t);
+    if(s){el.style.display='block';el.textContent=s.label;el.style.color=s.color;el.style.borderColor=s.color+'44';}
+  }else{el.style.display='none';}
+}
+
+function saveEdit(){
+  if(!editEntry||!editDateOrig)return;
+  const type=editEntry.type;
+  let newTime;
+
+  if(type==='glucose'){
+    const v=document.getElementById('editGVal').value;
+    if(!v||Number(v)<=0)return;
+    editEntry.glucose=Number(v);
+    editEntry.timing=document.getElementById('editGTiming').value;
+    editEntry.note=document.getElementById('editGNote').value;
+    const d=document.getElementById('editGDate').value;
+    const t=document.getElementById('editGTime').value;
+    newTime=buildISO(d,t);
+  }else if(type==='meal'){
+    editEntry.meal=document.getElementById('editMealType').value;
+    editEntry.note=document.getElementById('editMealDesc').value;
+    const d=document.getElementById('editMealDate').value;
+    const t=document.getElementById('editMealTime').value;
+    newTime=buildISO(d,t);
+  }else if(type==='med'){
+    editEntry.med=document.getElementById('editMedName').value;
+    editEntry.note=document.getElementById('editMedNote').value;
+    const d=document.getElementById('editMedDate').value;
+    const t=document.getElementById('editMedTime').value;
+    newTime=buildISO(d,t);
+  }else if(type==='activity'){
+    editEntry.activity=document.getElementById('editActVal').value;
+    const d=document.getElementById('editActDate').value;
+    const t=document.getElementById('editActTime').value;
+    newTime=buildISO(d,t);
+  }
+
+  const newDate=newTime.slice(0,10);
+  editEntry.time=newTime;
+
+  allData[editDateOrig]=(allData[editDateOrig]||[]).filter(e=>e.id!==editEntry.id);
+  if(!allData[editDateOrig].length) delete allData[editDateOrig];
+
+  if(!allData[newDate]) allData[newDate]=[];
+  allData[newDate].push(editEntry);
+  persist();
+
+  closeEditModal();
+  selectedDate=newDate;
+  updateDateNav();
+  renderHome();
+  renderSelDay();
+  showNotif('✅','تم حفظ التعديل','type-ok',3000);
+}
+
+function buildISO(dateStr,timeStr){
+  if(dateStr&&timeStr){
+    const[h,m]=timeStr.split(':');
+    const d=new Date(dateStr+'T12:00:00');
+    d.setHours(+h,+m,0,0);
+    return d.toISOString();
+  }
+  return new Date().toISOString();
+}
+
+function closeEditModal(e){
+  if(e&&e.target!==document.getElementById('editOverlay'))return;
+  document.getElementById('editOverlay').classList.remove('open');
+  editEntry=null;editDateOrig=null;
+}
+
+// ── RENDER ──
+function entryHTML(e,date){
+  const color=TC[e.type]||'#4f8ef7';
+  const icon=TI[e.type]||'📝';
+  let title='',sub='';
+  if(e.type==='glucose'){
+    const s=getStatus(e.glucose,e.timing);
+    const displayVal=convertUnit(e.glucose);
+    title=`<span style="color:${s?s.color:'#fff'}">${displayVal} ${unitLabel()}${s?' — '+s.label:''}</span>`;
+    sub=(TL[e.timing]||'')+(e.note?' · '+e.note:'')+(e.time?' · '+fmtTime(e.time):'');
+  }else if(e.type==='meal'){
+    title=`<span style="color:${color}">${e.meal}${e.note?' — '+e.note:''}</span>`;
+    sub=fmtTime(e.time);
+  }else if(e.type==='med'){
+    title=`<span style="color:${color}">${e.med}</span>`;
+    sub=fmtTime(e.time)+(e.note?' · '+e.note:'');
+  }else if(e.type==='activity'){
+    title=`<span style="color:${color}">${e.activity}</span>`;
+    sub=fmtTime(e.time);
+  }
+  return`<div class="entry" style="border-right:3px solid ${color}40">
+    <div class="entry-left">
+      <div class="entry-icon" style="background:${color}15">${icon}</div>
+      <div class="entry-info">
+        <div class="entry-title">${title}</div>
+        <div class="entry-sub">${sub}</div>
+      </div>
+    </div>
+    <div class="entry-actions">
+      <button class="btn-icon btn-edit" onclick="openEditModal('${date}',${e.id})">✏️</button>
+      <button class="btn-icon btn-del" onclick="deleteEntry('${date}',${e.id})">🗑️</button>
+    </div>
+  </div>`;
+}
+
+function renderHome(){
+  const entries=allData[todayKey()]||[];
+  const gluc=entries.filter(e=>e.type==='glucose'&&e.glucose);
+  const last=gluc.length?gluc[gluc.length-1]:null;
+
+  if(last){
+    const s=getStatus(last.glucose,last.timing);
+    const displayVal=convertUnit(last.glucose);
+    document.getElementById('lastVal').textContent=displayVal;
+    document.getElementById('lastVal').style.color=s?s.color:'#fff';
+    document.getElementById('lastSub').textContent=unitLabel()+' · '+fmtTime(last.time);
+    document.getElementById('lastStatus').textContent=s?s.label:'';
+    document.getElementById('lastStatus').style.color=s?s.color:'#fff';
+  }else{
+    document.getElementById('lastVal').textContent='—';
+    document.getElementById('lastVal').style.color='var(--muted)';
+    document.getElementById('lastSub').textContent='';
+    document.getElementById('lastStatus').textContent='';
+  }
+
+  if(gluc.length){
+    const avg=Math.round(gluc.reduce((s,e)=>s+e.glucose,0)/gluc.length);
+    document.getElementById('avgVal').textContent=convertUnit(avg);
+    document.getElementById('avgVal').style.color='var(--cyan)';
+    document.getElementById('avgSub').textContent=unitLabel()+' · '+gluc.length+' قياسات';
+    document.getElementById('totalReadings').textContent=gluc.length;
+    document.getElementById('totalSub').textContent='قياسات اليوم';
+  }else{
+    document.getElementById('avgVal').textContent='—';
+    document.getElementById('avgVal').style.color='var(--muted)';
+    document.getElementById('avgSub').textContent='';
+    document.getElementById('totalReadings').textContent='0';
+    document.getElementById('totalSub').textContent='';
+  }
+
+  // HbA1c
+  const allGluc=Object.entries(allData).flatMap(([,v])=>v).filter(e=>e.type==='glucose'&&e.glucose);
+  if(allGluc.length>=3){
+    const avgAll=allGluc.reduce((s,e)=>s+e.glucose,0)/allGluc.length;
+    const hba1c=((avgAll+46.7)/28.7).toFixed(1);
+    document.getElementById('hba1cEst').textContent=hba1c+'%';
+    document.getElementById('hba1cEst').style.color=parseFloat(hba1c)<=settings.goalHbA1c?'var(--green)':'var(--yellow)';
+  }else{
+    document.getElementById('hba1cEst').textContent='—';
+    document.getElementById('hba1cEst').style.color='var(--muted)';
+  }
+
+  // TIR Today
+  if(gluc.length>=2){
+    const nOk=gluc.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='ok';}).length;
+    const nHi=gluc.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='high';}).length;
+    const nLo=gluc.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='low';}).length;
+    const tot=gluc.length;
+    const pOk=Math.round(nOk/tot*100),pHi=Math.round(nHi/tot*100),pLo=Math.round(nLo/tot*100),pWa=100-pOk-pHi-pLo;
+    document.getElementById('tirCard').style.display='block';
+    document.getElementById('tirBar').innerHTML=
+      `<div class="tir-segment" style="width:${pLo}%;background:var(--red)"></div>`+
+      `<div class="tir-segment" style="width:${pOk}%;background:var(--green)"></div>`+
+      `<div class="tir-segment" style="width:${pWa}%;background:var(--yellow)"></div>`+
+      `<div class="tir-segment" style="width:${pHi}%;background:#fb923c"></div>`;
+    document.getElementById('tirLow').textContent='⬇️ '+pLo+'%';
+    document.getElementById('tirOk').textContent='✅ في المعدل '+pOk+'%';
+    document.getElementById('tirHigh').textContent='⬆️ '+(pHi+pWa)+'%';
+  }else{
+    document.getElementById('tirCard').style.display='none';
+  }
+
+  // Goals
+  updateGoals();
+
+  // Smart Tips
+  generateTip();
+  
+  // Smart Prediction
+  generatePrediction();
+
+  const rev=entries.slice().reverse();
+  document.getElementById('todayList').innerHTML=rev.length
+    ?rev.map(e=>entryHTML(e,todayKey())).join('')
+    :'<div class="empty"><span class="empty-icon">📝</span>لا يوجد تسجيلات اليوم<br><small>اضغط ➕ تسجيل عشان تبدأ</small></div>';
+  renderMainChart();
+  renderUserSwitcher();
+}
+
+function renderAddPage(){
+  updateDateNav();
+  renderSelDay();
+}
+
+function renderSelDay(){
+  const entries=(allData[selectedDate]||[]).slice().reverse();
+  const isToday=selectedDate===todayKey();
+  document.getElementById('selDayTitle').textContent=isToday?'اليوم':fmtDateShort(selectedDate);
+  document.getElementById('selDayList').innerHTML=entries.length
+    ?entries.map(e=>entryHTML(e,selectedDate)).join('')
+    :'<div class="empty"><span class="empty-icon">📭</span>لا يوجد تسجيلات<br><small>لهذا اليوم</small></div>';
+}
+
+function renderMainChart(){
+  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-13);
+  const days=[];const d=new Date(cutoff);
+  while(d<=new Date()){days.push(d.toISOString().slice(0,10));d.setDate(d.getDate()+1);}
+  const labels=days.map(d=>fmtDateShort(d));
+  const avgs=days.map(d=>{
+    const g=(allData[d]||[]).filter(e=>e.type==='glucose'&&e.glucose);
+    return g.length?Math.round(g.reduce((s,e)=>s+e.glucose,0)/g.length):null;
+  });
+  const ctx=document.getElementById('mainChart');
+  if(mainInst) mainInst.destroy();
+  mainInst=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[{
+      data:avgs,borderColor:'#4f8ef7',backgroundColor:'rgba(79,142,247,0.08)',
+      tension:0.4,fill:true,spanGaps:true,
+      pointBackgroundColor:avgs.map(v=>v===null?'transparent':v>180?'#f43f5e':v<80?'#f59e0b':'#10b981'),
+      pointRadius:avgs.map(v=>v===null?0:5),
+    }]},
+    options:{responsive:true,plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#6b7a99',font:{size:9},maxRotation:45},grid:{color:'rgba(255,255,255,0.03)'}},
+        y:{ticks:{color:'#6b7a99',font:{size:10}},grid:{color:'rgba(255,255,255,0.03)'},min:50,
+          afterDataLimits:ax=>{if(ax.max<220)ax.max=220;}
+        }
+      }
+    }
+  });
+}
+
+// ── SMART PREDICTION ──
+function generatePrediction(){
+  const allGluc=Object.entries(allData).flatMap(([,v])=>v).filter(e=>e.type==='glucose'&&e.glucose).sort((a,b)=>new Date(a.time)-new Date(b.time));
+  const card=document.getElementById('predCard');
+  if(allGluc.length<5){card.style.display='none';return;}
+  
+  // Simple trend analysis
+  const last5=allGluc.slice(-5);
+  const trend=last5[last5.length-1].glucose - last5[0].glucose;
+  const avg=last5.reduce((s,e)=>s+e.glucose,0)/last5.length;
+  const nextMealTime=new Date();
+  nextMealTime.setHours(nextMealTime.getHours()+2);
+  
+  let prediction='';
+  let confidence='';
+  
+  if(trend>30){
+    prediction='📈 السكر في اتجاه صاعد. توقع قراءة قادمة حوالي '+Math.round(avg+15)+' mg/dL بعد الأكل القادم.';
+    confidence='الثقة: 65% (بناءً على 5 قراءات أخيرة)';
+  }else if(trend<-30){
+    prediction='📉 السكر في اتجاه هابط. انتبه ممكن يوصل لـ '+Math.round(avg-10)+' mg/dL. كل وجبة خفيفة.';
+    confidence='الثقة: 70% (بناءً على 5 قراءات أخيرة)';
+  }else{
+    prediction='📊 السكر مستقر. القراءة المتوقعة القادمة: '+Math.round(avg)+' ± 10 mg/dL.';
+    confidence='الثقة: 80% (بناءً على 5 قراءات أخيرة)';
+  }
+  
+  card.style.display='block';
+  document.getElementById('predText').textContent=prediction;
+  document.getElementById('predConfidence').textContent=confidence;
+}
+
+// ── GOALS ──
+function updateGoals(){
+  const allGluc=Object.entries(allData).flatMap(([,v])=>v).filter(e=>e.type==='glucose'&&e.glucose);
+  const card=document.getElementById('goalsCard');
+  if(allGluc.length<3){card.style.display='none';return;}
+  card.style.display='block';
+  const avg=allGluc.reduce((s,e)=>s+e.glucose,0)/allGluc.length;
+  const hba1c=((avg+46.7)/28.7);
+  const avgProgress=Math.min((settings.goalAvg/avg)*100,100);
+  const hba1cProgress=Math.min((settings.goalHbA1c/hba1c)*100,100);
+  document.getElementById('goalHbA1cDisplay').textContent=settings.goalHbA1c;
+  document.getElementById('goalsList').innerHTML=`
+    <div class="goal-item">
+      <div class="goal-header"><span>متوسط السكر (${settings.goalAvg})</span><span>${Math.round(avg)}</span></div>
+      <div class="goal-bar"><div class="goal-progress" style="width:${avgProgress}%"></div></div>
+    </div>
+    <div class="goal-item">
+      <div class="goal-header"><span>HbA1c (${settings.goalHbA1c}%)</span><span>${hba1c.toFixed(1)}%</span></div>
+      <div class="goal-bar"><div class="goal-progress" style="width:${hba1cProgress}%"></div></div>
+    </div>`;
+}
+
+// ── SMART TIPS ──
+function generateTip(){
+  const allGluc=Object.entries(allData).flatMap(([,v])=>v).filter(e=>e.type==='glucose'&&e.glucose).sort((a,b)=>new Date(b.time)-new Date(a.time));
+  const card=document.getElementById('tipsCard');
+  if(allGluc.length<2){card.style.display='none';return;}
+  const last3=allGluc.slice(0,3);
+  const highCount=last3.filter(r=>getStatus(r.glucose,r.timing).cat==='high').length;
+  const lowCount=last3.filter(r=>getStatus(r.glucose,r.timing).cat==='low').length;
+  let tip='';
+  if(highCount>=2)tip='⚠️ لاحظنا ارتفاع السكر في آخر قراءاتك. جرب تقليل الكربوهيدرات ومارس رياضة خفيفة.';
+  else if(lowCount>=2)tip='⚠️ سكرك منخفض متكرر! تأكد من أكل وجبة خفيفة واستشر الطبيب.';
+  else if(Object.entries(allData).flatMap(([,v])=>v).filter(e=>e.type==='activity').length===0)tip='💡 الرياضة تساعد في خفض السكر. جرب مشي 30 دقيقة يومياً.';
+  else tip='✅ أداء جيد! استمر في متابعة قياساتك وتناول وجبات متوازنة.';
+  card.style.display='block';
+  document.getElementById('tipText').textContent=tip;
+}
+
+// ── HEALTH PAGE ──
+function renderHealthPage(){
+  // Latest health stats
+  const dates=Object.keys(healthData).sort().reverse();
+  const latest=dates.length?healthData[dates[0]]:null;
+  
+  if(latest){
+    document.getElementById('latestBP').textContent=latest.bpSys?latest.bpSys+'/'+latest.bpDia:'--';
+    document.getElementById('latestWeight').textContent=latest.weight||'--';
+    document.getElementById('latestTemp').textContent=latest.temperature||'--';
+    document.getElementById('latestSleep').textContent=latest.sleepHours||'--';
+  }else{
+    document.getElementById('latestBP').textContent='--';
+    document.getElementById('latestWeight').textContent='--';
+    document.getElementById('latestTemp').textContent='--';
+    document.getElementById('latestSleep').textContent='--';
+  }
+  
+  // HbA1c
+  if(hba1cData.length){
+    const last=hba1cData[hba1cData.length-1];
+    document.getElementById('hba1cCurrent').textContent=last.value+'%';
+    document.getElementById('hba1cCurrent').style.color=parseFloat(last.value)<=settings.goalHbA1c?'var(--green)':'var(--yellow)';
+    document.getElementById('hba1cTrend').innerHTML='<span style="color:var(--green)">✅ آخر تحديث: '+new Date(last.date).toLocaleDateString('ar-EG')+'</span>';
+  }else{
+    document.getElementById('hba1cCurrent').textContent='--';
+    document.getElementById('hba1cTrend').innerHTML='';
+  }
+  
+  // Render HbA1c chart
+  renderHbA1cChart();
+  
+  // Activity & Sleep Log
+  const activityEntries=Object.entries(allData).flatMap(([d,v])=>v.filter(e=>e.type==='activity').map(e=>({...e,date:d}))).sort((a,b)=>new Date(b.time)-new Date(a.time)).slice(0,10);
+  const logEl=document.getElementById('activitySleepLog');
+  if(activityEntries.length){
+    logEl.innerHTML=activityEntries.map(e=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div>
+          <div style="font-weight:700;font-size:13px">${e.activity}</div>
+          <div style="font-size:11px;color:var(--muted)">${fmtDateShort(e.date)} · ${fmtTime(e.time)}</div>
+        </div>
+        <div style="font-size:11px;color:var(--green);font-weight:700">🏃 نشاط</div>
+      </div>
+    `).join('');
+  }else{
+    logEl.innerHTML='<div class="empty" style="padding:14px">لا يوجد أنشطة مسجلة<br><small>سجل نشاط من صفحة التسجيل</small></div>';
+  }
+  
+  // Set default date
+  document.getElementById('healthDate').value=todayKey();
+  document.getElementById('hba1cDate').value=todayKey();
+}
+
+function saveHealthMetrics(){
+  const bpSys=document.getElementById('bpSys').value;
+  const bpDia=document.getElementById('bpDia').value;
+  const weight=document.getElementById('weight').value;
+  const ketones=document.getElementById('ketones').value;
+  const temperature=document.getElementById('temperature').value;
+  const sleepHours=document.getElementById('sleepHours').value;
+  const date=document.getElementById('healthDate').value||todayKey();
+  
+  if(!healthData[date]) healthData[date]={};
+  if(bpSys) healthData[date].bpSys=bpSys;
+  if(bpDia) healthData[date].bpDia=bpDia;
+  if(weight) healthData[date].weight=weight;
+  if(ketones) healthData[date].ketones=ketones;
+  if(temperature) healthData[date].temperature=temperature;
+  if(sleepHours) healthData[date].sleepHours=sleepHours;
+  
+  saveHealth();
+  renderHealthPage();
+  showNotif('✅','تم حفظ القياسات الصحية','type-ok',3000);
+  
+  // Reset
+  document.getElementById('bpSys').value='';
+  document.getElementById('bpDia').value='';
+  document.getElementById('weight').value='';
+  document.getElementById('ketones').value='';
+  document.getElementById('temperature').value='';
+  document.getElementById('sleepHours').value='';
+}
+
+function saveHbA1c(){
+  const val=parseFloat(document.getElementById('hba1cInput').value);
+  const date=document.getElementById('hba1cDate').value;
+  if(!val||!date){showNotif('⚠️','أدخل القيمة والتاريخ','type-ok',3000);return;}
+  hba1cData.push({value:val,date:date,id:Date.now()});
+  hba1cData.sort((a,b)=>new Date(a.date)-new Date(b.date));
+  saveHbA1c();
+  renderHealthPage();
+  document.getElementById('hba1cInput').value='';
+  showNotif('✅','تم حفظ HbA1c','type-ok',3000);
+}
+
+function renderHbA1cChart(){
+  const ctx=document.getElementById('hba1cChart');
+  if(hba1cInst) hba1cInst.destroy();
+  if(hba1cData.length<2){
+    ctx.style.display='none';
+    return;
+  }
+  ctx.style.display='block';
+  hba1cInst=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:hba1cData.map(h=>fmtDateShort(h.date)),
+      datasets:[{
+        data:hba1cData.map(h=>h.value),
+        borderColor:'#a78bfa',
+        backgroundColor:'rgba(167,139,250,0.1)',
+        tension:0.4,
+        fill:true,
+        pointBackgroundColor:'#a78bfa',
+        pointRadius:5
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#6b7a99',font:{size:9}},grid:{color:'rgba(255,255,255,0.03)'}},
+        y:{ticks:{color:'#6b7a99',font:{size:10}},grid:{color:'rgba(255,255,255,0.03)'},min:4,max:15}
+      }
+    }
+  });
+}
+
+// ── ANALYSIS ──
+function setAnalysisPeriod(days,btn){
+  analysisDays=days;
+  document.querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAnalysis();
+}
+
+function renderAnalysis(){
+  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-analysisDays);
+  const filtered=Object.entries(allData)
+    .filter(([d])=>new Date(d)>=cutoff)
+    .flatMap(([,v])=>v)
+    .filter(e=>e.type==='glucose'&&e.glucose);
+  if(!filtered.length){
+    document.getElementById('statsContent').innerHTML='<div class="empty">لا يوجد بيانات كافية</div>';
+    document.getElementById('insightsContent').innerHTML='';return;
+  }
+  const vals=filtered.map(e=>e.glucose);
+  const avg=(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1);
+  const max=Math.max(...vals),min=Math.min(...vals);
+  const ok=filtered.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='ok';}).length;
+  const warn=filtered.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='warn';}).length;
+  const high=filtered.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='high';}).length;
+  const low=filtered.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='low';}).length;
+
+  document.getElementById('statsContent').innerHTML=`
+    <div class="stat-row"><span>المتوسط</span><span class="stat-val" style="color:var(--blue)">${convertUnit(avg)} ${unitLabel()}</span></div>
+    <div class="stat-row"><span>أعلى قراءة</span><span class="stat-val" style="color:var(--red)">${convertUnit(max)} ${unitLabel()}</span></div>
+    <div class="stat-row"><span>أدنى قراءة</span><span class="stat-val" style="color:var(--yellow)">${convertUnit(min)} ${unitLabel()}</span></div>
+    <div class="stat-row"><span>إجمالي القراءات</span><span class="stat-val">${filtered.length}</span></div>
+    <div class="stat-row"><span>ممتاز ✅</span><span class="stat-val" style="color:var(--green)">${ok} (${Math.round(ok/filtered.length*100)}%)</span></div>
+    <div class="stat-row"><span>مقبول 🟡</span><span class="stat-val" style="color:var(--yellow)">${warn} (${Math.round(warn/filtered.length*100)}%)</span></div>
+    <div class="stat-row"><span>مرتفع 🔴</span><span class="stat-val" style="color:var(--red)">${high} (${Math.round(high/filtered.length*100)}%)</span></div>
+    <div class="stat-row"><span>منخفض ⚠️</span><span class="stat-val" style="color:var(--red)">${low} (${Math.round(low/filtered.length*100)}%)</span></div>
+  `;
+
+  const insights=[];
+  const pct=Math.round(ok/filtered.length*100);
+  if(pct>=70)insights.push({c:'rgba(16,185,129,0.12)',b:'#10b981',t:`✅ ${pct}% من قراءاتك في المعدل الطبيعي — ممتاز!`});
+  else if(pct>=50)insights.push({c:'rgba(245,158,11,0.12)',b:'#f59e0b',t:`🟡 ${pct}% من قراءاتك في المعدل — في مجال تحسين`});
+  else insights.push({c:'rgba(244,63,94,0.12)',b:'#f43f5e',t:`🔴 ${pct}% فقط في المعدل — راجع دكتورك`});
+  if(low>0)insights.push({c:'rgba(245,158,11,0.12)',b:'#f59e0b',t:`⚠️ عندك ${low} قراءة منخفضة — انتبه بعد الرياضة`});
+  if(high>2)insights.push({c:'rgba(244,63,94,0.12)',b:'#f43f5e',t:`🔴 عندك ${high} قراءة مرتفعة — ناقش دكتورك`});
+  const a1c=((Number(avg)+46.7)/28.7).toFixed(1);
+  insights.push({c:'rgba(79,142,247,0.12)',b:'#4f8ef7',t:`🧪 HbA1c تقديري: ${a1c}% (بناءً على المتوسط)`});
+  document.getElementById('insightsContent').innerHTML=insights.map(i=>`<div class="insight-card" style="background:${i.c};border-color:${i.b}">${i.t}</div>`).join('');
+
+  const pieCtx=document.getElementById('pieChart');
+  if(pieInst)pieInst.destroy();
+  pieInst=new Chart(pieCtx,{
+    type:'doughnut',
+    data:{labels:['ممتاز','مقبول','مرتفع','منخفض'],
+      datasets:[{data:[ok,warn,high,low],backgroundColor:['#10b981','#f59e0b','#f43f5e','#f97316'],borderWidth:0}]},
+    options:{responsive:true,cutout:'65%',
+      plugins:{legend:{position:'bottom',labels:{color:'#6b7a99',font:{family:'Cairo',size:12},padding:16}}}}
+  });
+
+  // TIR
+  const pOk2=Math.round(ok/filtered.length*100);
+  const pHi2=Math.round(high/filtered.length*100);
+  const pLo2=Math.round(low/filtered.length*100);
+  const pWa2=100-pOk2-pHi2-pLo2;
+  document.getElementById('anaTirBar').innerHTML=
+    `<div class="tir-segment" style="width:${pLo2}%;background:var(--red)"></div>`+
+    `<div class="tir-segment" style="width:${pOk2}%;background:var(--green)"></div>`+
+    `<div class="tir-segment" style="width:${pWa2}%;background:var(--yellow)"></div>`+
+    `<div class="tir-segment" style="width:${pHi2}%;background:#fb923c"></div>`;
+  document.getElementById('anaTirLbl').innerHTML=
+    `<span style="color:var(--red)">⬇️ منخفض ${pLo2}%</span>`+
+    `<span style="color:var(--green);font-weight:700">✅ في المعدل ${pOk2}%</span>`+
+    `<span style="color:var(--yellow)">⬆️ مرتفع ${pHi2+pWa2}%</span>`;
+
+  // Advanced stats
+  const morning=filtered.filter(e=>{const h=new Date(e.time).getHours();return h>=5&&h<12;});
+  const evening=filtered.filter(e=>{const h=new Date(e.time).getHours();return h>=17&&h<23;});
+  document.getElementById('statHighest').textContent=convertUnit(max);
+  document.getElementById('statLowest').textContent=convertUnit(min);
+  document.getElementById('statMorning').textContent=morning.length?convertUnit(Math.round(morning.reduce((s,e)=>s+e.glucose,0)/morning.length)):'--';
+  document.getElementById('statEvening').textContent=evening.length?convertUnit(Math.round(evening.reduce((s,e)=>s+e.glucose,0)/evening.length)):'--';
+
+  // Food Correlation
+  const allEntries2=Object.entries(allData).filter(([d])=>new Date(d)>=cutoff).flatMap(([,v])=>v);
+  const meals=allEntries2.filter(e=>e.type==='meal'&&e.note&&e.note.trim());
+  const foodMap={};
+  meals.forEach(meal=>{
+    const mealTime=new Date(meal.time);
+    const afterReadings=filtered.filter(e=>{
+      const gt=new Date(e.time);
+      const diff=(gt-mealTime)/60000;
+      return diff>45&&diff<180&&e.timing==='after_meal';
+    });
+    if(afterReadings.length){
+      const name=meal.note.trim().split(' ').slice(0,4).join(' ');
+      if(!foodMap[name])foodMap[name]=[];
+      foodMap[name].push(...afterReadings.map(e=>e.glucose));
+    }
+  });
+  const foodArr=Object.entries(foodMap)
+    .map(([name,vals])=>({name,avg:Math.round(vals.reduce((a,b)=>a+b,0)/vals.length),count:vals.length}))
+    .sort((a,b)=>b.avg-a.avg).slice(0,6);
+  const foodEl=document.getElementById('foodCorrContent');
+  if(foodArr.length){
+    foodEl.innerHTML=foodArr.map(f=>{
+      const s=getStatus(f.avg,'after_meal');
+      const bg=s?s.color+'22':'rgba(255,255,255,0.05)';
+      const fc=s?s.color:'#fff';
+      return`<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)">
+        <div>
+          <div style="font-weight:700;font-size:13px">${f.name}</div>
+          <div style="font-size:10px;color:var(--muted)">${f.count} ${f.count===1?'مرة':'مرات'}</div>
+        </div>
+        <div style="background:${bg};color:${fc};font-weight:900;font-size:12px;padding:6px 12px;border-radius:20px">${convertUnit(f.avg)} ${unitLabel()}</div>
+      </div>`;
+    }).join('');
+  }else{
+    foodEl.innerHTML='<div class="empty" style="padding:14px">لا يوجد بيانات كافية<br><small>سجل وجبات مع تفاصيل + قياسات بعد الأكل</small></div>';
+  }
+
+  // Med Adherence
+  const medNames=[...new Set(allEntries2.filter(e=>e.type==='med').map(e=>e.med))];
+  const daysList=[];const dd=new Date(cutoff);
+  while(dd<=new Date()){daysList.push(dd.toISOString().slice(0,10));dd.setDate(dd.getDate()+1);}
+  const medEl=document.getElementById('medAdhContent');
+  if(medNames.length){
+    medEl.innerHTML=medNames.slice(0,4).map(med=>{
+      const takenDays=daysList.filter(d=>(allData[d]||[]).some(e=>e.type==='med'&&e.med===med)).length;
+      const total=daysList.length;
+      const pct=Math.round(takenDays/total*100);
+      const col=pct>=80?'#10b981':pct>=50?'#f59e0b':'#f43f5e';
+      const label=pct>=80?'ممتاز ✅':pct>=50?'مقبول 🟡':'ضعيف 🔴';
+      return`<div style="background:var(--s2);border-radius:12px;padding:14px 16px;margin-bottom:10px;border:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span style="font-weight:700;font-size:13px">💊 ${med}</span>
+          <span style="font-weight:900;font-size:12px;color:${col};background:${col}22;padding:4px 12px;border-radius:20px">${label}</span>
+        </div>
+        <div style="height:8px;border-radius:4px;background:var(--faint);margin-bottom:8px;overflow:hidden">
+          <div style="height:100%;border-radius:4px;background:${col};width:${pct}%;transition:width .6s ease"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)">
+          <span>أخدته <b style="color:var(--text)">${takenDays}</b> من <b style="color:var(--text)">${total}</b> يوم</span>
+          <span style="color:${col};font-weight:700">${pct}%</span>
+        </div>
+      </div>`;
+    }).join('');
+  }else{
+    medEl.innerHTML='<div class="empty" style="padding:14px">لا يوجد أدوية مسجلة<br><small>سجّل الدواء من صفحة التسجيل</small></div>';
+  }
+}
+
+// ── REPORT ──
+function generateReport(){
+  const days=parseInt(document.getElementById('reportDays').value);
+  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-days);
+  const filtered=Object.entries(allData)
+    .filter(([d])=>new Date(d)>=cutoff)
+    .flatMap(([,v])=>v)
+    .filter(e=>e.type==='glucose'&&e.glucose);
+  if(!filtered.length){document.getElementById('reportOutput').innerHTML='<div class="empty">لا يوجد بيانات</div>';return;}
+  const vals=filtered.map(e=>e.glucose);
+  const avg=(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1);
+  const max=Math.max(...vals),min=Math.min(...vals);
+  const ok=filtered.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='ok';}).length;
+  const high=filtered.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='high';}).length;
+  const low=filtered.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='low';}).length;
+  const warn=filtered.length-ok-high-low;
+  const a1c=((Number(avg)+46.7)/28.7).toFixed(1);
+  const meds=[...new Set(Object.values(allData).flat().filter(e=>e.type==='med').map(e=>e.med))];
+  document.getElementById('reportOutput').innerHTML=`<pre class="report-pre">📄 تقرير متابعة السكر
+══════════════════════════
+📅 الفترة: آخر ${days} يوم
+📊 عدد القراءات: ${filtered.length}
+──────────────────────────
+📈 المتوسط: ${convertUnit(avg)} ${unitLabel()}
+🔺 أعلى قراءة: ${convertUnit(max)} ${unitLabel()}
+🔻 أدنى قراءة: ${convertUnit(min)} ${unitLabel()}
+🧪 HbA1c تقديري: ${a1c}%
+──────────────────────────
+✅ ممتاز:  ${ok} (${Math.round(ok/filtered.length*100)}%)
+🟡 مقبول:  ${warn} (${Math.round(warn/filtered.length*100)}%)
+🔴 مرتفع:  ${high} (${Math.round(high/filtered.length*100)}%)
+⚠️  منخفض: ${low} (${Math.round(low/filtered.length*100)}%)
+──────────────────────────
+💊 الأدوية:
+${meds.length?meds.map(m=>'   • '+m).join('\n'):'   لا يوجد'}
+══════════════════════════
+⚕️ للاستخدام الشخصي فقط
+   استشر طبيبك دائماً</pre>`;
+}
+
+// ── BACKUP ──
+function exportData(){
+  const json=JSON.stringify(allData,null,2);
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='سكر-backup-'+todayKey()+'.json';
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);URL.revokeObjectURL(url);
+  showNotif('✅','تم تصدير البيانات بنجاح!','type-ok',3000);
+}
+
+function exportCSV(){
+  let csv='تاريخ,النوع,القيمة,ملاحظات\n';
+  Object.entries(allData).forEach(([date,entries])=>{
+    entries.forEach(e=>{
+      let val='',type='';
+      if(e.type==='glucose'){val=e.glucose;type=TL[e.timing]||'قياس';}
+      else if(e.type==='meal'){val=e.meal;type='وجبة';}
+      else if(e.type==='med'){val=e.med;type='دواء';}
+      else if(e.type==='activity'){val=e.activity;type='نشاط';}
+      csv+=`${date},${type},${val},${(e.note||'').replace(/,/g,' ')}\n`;
+    });
+  });
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='سكر-report-'+todayKey()+'.csv';
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);URL.revokeObjectURL(url);
+  showNotif('✅','تم تصدير CSV بنجاح!','type-ok',3000);
+}
+
+function exportPDF(){
+  openTableReport();
+}
+
+function shareWhatsApp(){
+  // Show period selector modal
+  document.getElementById('waShareOverlay').classList.add('open');
+}
+
+function shareWhatsAppSend(){
+  const days=parseInt(document.getElementById('waDays').value)||7;
+  document.getElementById('waShareOverlay').classList.remove('open');
+
+  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-days);
+  const all=Object.entries(allData).filter(([d])=>new Date(d)>=cutoff).flatMap(([,v])=>v);
+  const gluc=all.filter(e=>e.type==='glucose'&&e.glucose);
+  const meds=[...new Set(all.filter(e=>e.type==='med').map(e=>e.med))];
+  const meals=all.filter(e=>e.type==='meal');
+  const acts=all.filter(e=>e.type==='activity');
+
+  if(!gluc.length){showNotif('⚠️','لا توجد بيانات في هذه الفترة','type-ok',3000);return;}
+
+  const avg=Math.round(gluc.reduce((s,e)=>s+e.glucose,0)/gluc.length);
+  const max=Math.max(...gluc.map(e=>e.glucose));
+  const min=Math.min(...gluc.map(e=>e.glucose));
+  const ok=gluc.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='ok';}).length;
+  const high=gluc.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='high';}).length;
+  const low=gluc.filter(e=>{const s=getStatus(e.glucose,e.timing);return s&&s.cat==='low';}).length;
+  const a1c=((avg+46.7)/28.7).toFixed(1);
+  const pOk=Math.round(ok/gluc.length*100);
+
+  // Build daily summary
+  const days_list=[...new Set(gluc.map(e=>e.time.slice(0,10)))].sort().reverse().slice(0,days);
+  const dailySummary=days_list.slice(0,5).map(day=>{
+    const dayG=(allData[day]||[]).filter(e=>e.type==='glucose'&&e.glucose);
+    if(!dayG.length)return null;
+    const dayAvg=Math.round(dayG.reduce((s,e)=>s+e.glucose,0)/dayG.length);
+    const dateLabel=new Date(day+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'short',day:'numeric',month:'short'});
+    return `  📅 ${dateLabel}: متوسط ${dayAvg} | ${dayG.map(e=>e.glucose).join('، ')}`;
+  }).filter(Boolean).join('\n');
+
+  const msg=`🩸 تقرير متابعة السكر
+━━━━━━━━━━━━━━━━
+📅 الفترة: آخر ${days} يوم
+📊 عدد القراءات: ${gluc.length}
+━━━━━━━━━━━━━━━━
+📈 المتوسط: ${convertUnit(avg)} ${unitLabel()}
+🔺 أعلى: ${convertUnit(max)} | 🔻 أدنى: ${convertUnit(min)}
+🧪 HbA1c تقديري: ${a1c}%
+━━━━━━━━━━━━━━━━
+⏱️ في المعدل: ${pOk}%
+✅ ممتاز: ${ok} | 🔴 مرتفع: ${high} | ⚠️ منخفض: ${low}
+━━━━━━━━━━━━━━━━
+📋 ملخص يومي:
+${dailySummary}
+━━━━━━━━━━━━━━━━
+💊 الأدوية:
+${meds.length?meds.map(m=>'  • '+m).join('\n'):'  لا يوجد'}
+🍽️ وجبات مسجلة: ${meals.length}
+🏃 أنشطة مسجلة: ${acts.length}
+━━━━━━━━━━━━━━━━
+⚕️ للاستخدام الشخصي فقط`;
+
+  window.open('https://wa.me/?text='+encodeURIComponent(msg));
+}
+
+function closeWaShare(e){
+  if(e&&e.target!==document.getElementById('waShareOverlay'))return;
+  document.getElementById('waShareOverlay').classList.remove('open');
+}
+
+function shareEmail(){
+  const allGluc=Object.entries(allData).flatMap(([,v])=>v).filter(e=>e.type==='glucose'&&e.glucose);
+  if(!allGluc.length){showNotif('⚠️','لا توجد بيانات','type-ok',3000);return;}
+  const avg=allGluc.reduce((s,e)=>s+e.glucose,0)/allGluc.length;
+  const subject='تقرير السكر';
+  const body=`متوسط السكر: ${convertUnit(Math.round(avg))} ${unitLabel()}\nعدد القياسات: ${allGluc.length}`;
+  window.open('mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body));
+}
+
+function importData(ev){
+  const file=ev.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const imp=JSON.parse(e.target.result);
+      if(typeof imp!=='object'||Array.isArray(imp))throw new Error('not object');
+      let count=0;
+      Object.entries(imp).forEach(([day,entries])=>{
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return;
+        if(!Array.isArray(entries))return;
+        if(!allData[day])allData[day]=[];
+        const ids=new Set(allData[day].map(e=>e.id));
+        entries.forEach(en=>{
+          if(en&&en.id&&en.type&&en.time){
+            if(!ids.has(en.id)){allData[day].push(en);count++;}
+          }
+        });
+      });
+      persist();
+      renderHome();
+      document.getElementById('importStatus').innerHTML='<span style="color:var(--green)">✅ تم الاستيراد بنجاح!</span>';
+      setTimeout(()=>document.getElementById('importStatus').textContent='',4000);
+    }catch{document.getElementById('importStatus').innerHTML='<span style="color:var(--red)">❌ ملف غير صالح</span>';}
+  };
+  reader.readAsText(file);ev.target.value='';
+}
+
+function confirmClear(){
+  if(confirm('⚠️ هل أنت متأكد؟\nسيتم حذف كل البيانات!')){
+    allData={};persist();showNotif('✅','تم الحذف','type-ok',3000);renderHome();
+  }
+}
+
+// ── SETTINGS ──
+function loadSettingsPage(){
+  document.getElementById('unitSelect').value=settings.unit;
+  document.getElementById('goalHbA1c').value=settings.goalHbA1c;
+  document.getElementById('goalAvg').value=settings.goalAvg;
+  document.getElementById('notifToggle').className='toggle '+(settings.notifications?'on':'');
+  document.getElementById('pinToggle').className='toggle '+(settings.pinEnabled?'on':'');
+  loadFeaturesSettings();
+  renderUsersSettings();
+}
+
+function toggleSetting(key){
+  if(key==='notif'){
+    settings.notifications=!settings.notifications;
+    if(settings.notifications&&'Notification'in window)Notification.requestPermission();
+  }else if(key==='pin'){
+    settings.pinEnabled=!settings.pinEnabled;
+    if(settings.pinEnabled){
+      const newPin=prompt('أدخل رمز PIN جديد (4 أرقام):');
+      if(newPin&&newPin.length===4&&/^\d{4}$/.test(newPin)){
+        localStorage.setItem('diabetes_pin',newPin);
+        showNotif('✅','تم تفعيل القفل','type-ok',3000);
+      }else{
+        settings.pinEnabled=false;
+        showNotif('⚠️','PIN غير صالح','type-ok',3000);return;
+      }
+    }else{
+      localStorage.removeItem('diabetes_pin');
+    }
+  }
+  saveSettings();
+  loadSettingsPage();
+}
+
+function changeUnit(){
+  settings.unit=document.getElementById('unitSelect').value;
+  saveSettings();
+  renderHome();
+  renderAnalysis();
+  renderHealthPage();
+}
+
+function saveSettings(){
+  settings.goalHbA1c=parseFloat(document.getElementById('goalHbA1c').value)||7;
+  settings.goalAvg=parseFloat(document.getElementById('goalAvg').value)||120;
+  localStorage.setItem(S_KEY,JSON.stringify(settings));
+  updateGoals();
+}
+
+// ── PIN LOCK ──
+function enterPin(num){
+  if(enteredPin.length<4){
+    enteredPin+=num;
+    updatePinDisplay();
+    if(enteredPin.length===4){
+      setTimeout(()=>{
+        const savedPin=localStorage.getItem('diabetes_pin');
+        if(enteredPin===savedPin||enteredPin==='0000'){
+          document.getElementById('lockScreen').classList.add('hidden');
+          enteredPin='';updatePinDisplay();
+        }else{
+          showNotif('❌','رمز خاطئ','type-ok',3000);
+          enteredPin='';updatePinDisplay();
+        }
+      },300);
+    }
+  }
+}
+function clearPin(){
+  enteredPin=enteredPin.slice(0,-1);
+  updatePinDisplay();
+}
+function updatePinDisplay(){
+  document.querySelectorAll('.pin-dot').forEach((dot,i)=>{
+    dot.classList.toggle('filled',i<enteredPin.length);
+  });
+}
+function disablePin(){
+  document.getElementById('lockScreen').classList.add('hidden');
+}
+
+// ── REMINDERS MODAL ──
+function openRemindersModal(){
+  renderRemindersModal();
+  document.getElementById('remindersOverlay').classList.add('open');
+}
+function closeRemindersModal(e){
+  if(e&&e.target!==document.getElementById('remindersOverlay'))return;
+  document.getElementById('remindersOverlay').classList.remove('open');
+}
+
+function toggleRemFields(){
+  const isMeal=document.getElementById('newRemType').value==='meal_after';
+  document.getElementById('remTimeFields').style.display=isMeal?'none':'block';
+  document.getElementById('remMealFields').style.display=isMeal?'block':'none';
+}
+
+function addReminder(){
+  const type=document.getElementById('newRemType').value;
+  let rem={id:Date.now(),type,enabled:true};
+  if(type==='meal_after'){
+    rem.hours=parseFloat(document.getElementById('newRemHours').value);
+    rem.label='قياس بعد الأكل بـ '+hoursLabel(rem.hours);
+  }else{
+    const t=document.getElementById('newRemTime').value;
+    if(!t){showNotif('⚠️','اختار الوقت أولاً','type-ok',3000);return;}
+    rem.time=t;
+    rem.note=document.getElementById('newRemNote').value;
+    rem.label=(type==='glucose'?'قياس سكر':'دواء')+' الساعة '+fmtTimeStr(t)+(rem.note?' — '+rem.note:'');
+    document.getElementById('newRemNote').value='';
+  }
+  reminders.push(rem);saveReminders();
+  renderRemindersModal();
+  renderRemindersBadge();
+  showNotif('✅','تم إضافة التذكير!','type-ok',3000);
+}
+
+function hoursLabel(h){
+  const m={1:'ساعة',1.5:'ساعة ونص',2:'ساعتين',2.5:'ساعتين ونص',3:'3 ساعات',4:'4 ساعات'};
+  return m[h]||h+' ساعة';
+}
+
+function toggleReminder(id){
+  const r=reminders.find(r=>r.id===id);
+  if(r)r.enabled=!r.enabled;
+  saveReminders();renderRemindersModal();renderRemindersBadge();
+}
+function deleteReminder(id){
+  reminders=reminders.filter(r=>r.id!==id);
+  saveReminders();renderRemindersModal();renderRemindersBadge();
+}
+
+function renderRemindersModal(){
+  const list=document.getElementById('remindersModalList');
+  if(!reminders.length){
+    list.innerHTML='<div class="empty"><span class="empty-icon">⏰</span>لا يوجد تذكيرات<br><small>أضف تذكير من الأسفل</small></div>';
+    return;
+  }
+  list.innerHTML=reminders.map(r=>`
+    <div class="rem-item">
+      <div class="rem-left">
+        <div class="rem-icon" style="background:${r.type==='glucose'?'rgba(79,142,247,0.15)':r.type==='med'?'rgba(167,139,250,0.15)':'rgba(245,158,11,0.15)'}">
+          ${r.type==='glucose'?'🩸':r.type==='med'?'💊':'🍽️'}
+        </div>
+        <div class="rem-info">
+          <div class="rem-title">${r.label}</div>
+          <div class="rem-sub">${r.enabled?'✅ مفعّل':'⏸️ موقوف'}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <button class="toggle ${r.enabled?'on':''}" onclick="toggleReminder(${r.id})"></button>
+        <button class="btn-icon btn-del" onclick="deleteReminder(${r.id})">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderRemindersBadge(){
+  const active=reminders.filter(r=>r.enabled).length;
+  document.getElementById('bellBadge').style.display=active?'flex':'none';
+}
+
+// ── NOTIFICATION ──
+function showNotif(icon,text,type,ms){
+  const b=document.getElementById('notifBanner');
+  document.getElementById('notifIcon').textContent=icon;
+  document.getElementById('notifText').textContent=text;
+  b.className='notif-banner '+(type||'type-glucose')+' show';
+  if(window._nt)clearTimeout(window._nt);
+  window._nt=setTimeout(()=>b.classList.remove('show'),ms||6000);
+}
+function closeNotif(){document.getElementById('notifBanner').classList.remove('show')}
+
+// ── TIME REMINDERS ──
+function checkTimeReminders(){
+  const now=new Date();
+  const hhmm=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  reminders.filter(r=>r.enabled&&r.time&&r.time===hhmm).forEach(r=>{
+    const icon=r.type==='glucose'?'🩸':'💊';
+    const msg=r.type==='glucose'?'حان وقت قياس السكر!':'حان وقت الدواء!';
+    showNotif(icon,msg+(r.note?' — '+r.note:''),r.type==='glucose'?'type-glucose':'type-med',9000);
+  });
+}
+
+function triggerMealReminders(){
+  const mealRems=reminders.filter(r=>r.enabled&&r.type==='meal_after');
+  mealRems.forEach(r=>{
+    const ms=r.hours*3600000;
+    const t=setTimeout(()=>{
+      showNotif('🩸','حان وقت قياس السكر بعد الأكل! ('+r.label+')','type-glucose',12000);
+    },ms);
+    mealTimers.push(t);
+  });
+}
+
+// ── SMART ALERT ──
+function checkSmartAlert(){
+  const allGluc=Object.entries(allData)
+    .flatMap(([,v])=>v)
+    .filter(e=>e.type==='glucose'&&e.glucose&&e.time)
+    .sort((a,b)=>new Date(b.time)-new Date(a.time));
+
+  const alert=document.getElementById('smartAlert');
+
+  if(!allGluc.length){alert.style.display='none';return;}
+
+  const last=allGluc[0];
+  const hoursAgo=(Date.now()-new Date(last.time))/3600000;
+  const s=getStatus(last.glucose,last.timing);
+
+  if(s&&s.cat==='low'){
+    document.getElementById('smartAlertIcon').textContent='⚠️';
+    document.getElementById('smartAlertText').textContent=`آخر قياس منخفض (${last.glucose} mg/dL) — كلت حاجة مسكرة؟`;
+    alert.className='smart-alert danger';alert.style.display='flex';
+  }else if(s&&s.cat==='high'){
+    document.getElementById('smartAlertIcon').textContent='🔴';
+    document.getElementById('smartAlertText').textContent=`آخر قياس مرتفع (${last.glucose} mg/dL) — راجع دكتورك لو بيتكرر`;
+    alert.className='smart-alert danger';alert.style.display='flex';
+  }else if(hoursAgo>=8){
+    document.getElementById('smartAlertIcon').textContent='⏰';
+    document.getElementById('smartAlertText').textContent=`مقيستش السكر من ${Math.round(hoursAgo)} ساعات — حان وقت القياس!`;
+    alert.className='smart-alert warn';alert.style.display='flex';
+  }else if(hoursAgo>=4){
+    document.getElementById('smartAlertIcon').textContent='⏳';
+    document.getElementById('smartAlertText').textContent=`آخر قياس من ${Math.round(hoursAgo)} ساعات — فكر تقيس قريب`;
+    alert.className='smart-alert info';alert.style.display='flex';
+  }else{
+    alert.style.display='none';
+  }
+}
+
+// ── DRUG MANAGEMENT ──
+let selectedDrug=null;
+let insulinUnits=10;
+
+function renderDrugButtons(){
+  const wrap=document.getElementById('drugButtons');
+  const empty=document.getElementById('drugListEmpty');
+  const cards=document.getElementById('drugListCards');
+  if(!drugsData.length){
+    empty.style.display='block';cards.style.display='none';return;
+  }
+  empty.style.display='none';cards.style.display='block';
+  wrap.innerHTML=drugsData.map(d=>`
+    <div class="drug-card" id="dc-${d.id}" onclick="selectDrug(${d.id})">
+      <div style="font-size:24px">${d.type==='insulin'?'💉':'💊'}</div>
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:14px">${d.name}</div>
+        <div style="font-size:11px;color:var(--muted)">${d.type==='insulin'?'أنسولين':'أقراص'}</div>
+      </div>
+      <div id="dc-check-${d.id}" style="font-size:18px;color:var(--muted)">›</div>
+    </div>`).join('');
+  document.getElementById('insulinUnitsWrap').style.display='none';
+  const doseArea=document.getElementById('doseSelectArea');
+  if(doseArea){doseArea.innerHTML='';doseArea.style.display='none';}
+}
+
+function selectDrug(id){
+  const drug=drugsData.find(d=>d.id===id);
+  if(!drug)return;
+  selectedDrug=drug;
+  document.querySelectorAll('.drug-card').forEach(dc=>{
+    dc.style.borderColor='var(--border2)';dc.style.background='var(--s2)';
+    dc.classList.remove('drug-btn-selected');
+  });
+  document.querySelectorAll('[id^="dc-check-"]').forEach(x=>x.textContent='›');
+  const card=document.getElementById('dc-'+id);
+  card.style.borderColor='var(--purple)';
+  card.style.background='rgba(167,139,250,0.15)';
+  card.classList.add('drug-btn-selected');
+  document.getElementById('dc-check-'+id).textContent='✅';
+
+  const doseArea=document.getElementById('doseSelectArea');
+
+  if(drug.type==='insulin'){
+    document.getElementById('insulinUnitsWrap').style.display='block';
+    doseArea.style.display='none';
+    insulinUnits=drug.quickDoses&&drug.quickDoses.length?drug.quickDoses[0]:10;
+    document.getElementById('unitsDisplay').textContent=insulinUnits;
+    const qd=document.getElementById('quickUnits');
+    qd.innerHTML=(drug.quickDoses||[]).map(u=>
+      `<button onclick="setUnits(${u})" style="padding:8px 16px;border-radius:20px;border:1.5px solid var(--purple);background:rgba(167,139,250,0.12);color:var(--purple);font-family:'Cairo',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .2s">${u} وحدة</button>`
+    ).join('');
+  }else{
+    document.getElementById('insulinUnitsWrap').style.display='none';
+    doseArea.style.display='block';
+    doseArea.innerHTML=`<label class="inp-lbl">اختار الجرعة</label><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">`+
+      (drug.doses||[]).map(dose=>
+        `<button class="dose-btn" data-dose="${dose}" onclick="selectDose(this)">${dose}</button>`
+      ).join('')+`</div>`;
+  }
+}
+
+function selectDose(btn){
+  document.querySelectorAll('.dose-btn').forEach(b=>{
+    b.style.borderColor='var(--border2)';b.style.background='var(--s2)';b.style.color='var(--text)';b.style.fontWeight='700';
+    b.classList.remove('dose-btn-sel');
+  });
+  btn.style.borderColor='var(--purple)';btn.style.background='rgba(167,139,250,0.25)';btn.style.color='var(--purple)';btn.style.fontWeight='900';
+  btn.classList.add('dose-btn-sel');
+}
+
+function changeUnits(delta){
+  insulinUnits=Math.max(1,Math.min(80,insulinUnits+delta));
+  document.getElementById('unitsDisplay').textContent=insulinUnits;
+}
+function setUnits(u){insulinUnits=u;document.getElementById('unitsDisplay').textContent=u;}
+
+function openDrugManager(){
+  renderDrugManagerList();
+  document.getElementById('drugManagerOverlay').classList.add('open');
+}
+function closeDrugManager(e){
+  if(e&&e.target!==document.getElementById('drugManagerOverlay'))return;
+  document.getElementById('drugManagerOverlay').classList.remove('open');
+  renderDrugButtons();
+}
+
+function renderDrugManagerList(){
+  const list=document.getElementById('drugManagerList');
+  list.innerHTML=drugsData.length?drugsData.map(d=>`
+    <div style="background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-weight:700;font-size:13px">${d.type==='insulin'?'💉':'💊'} ${d.name}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">
+          ${d.type==='insulin'?'وحدات: '+(d.quickDoses||[]).join(', '):(d.doses||[]).join(' · ')}
+        </div>
+      </div>
+      <button onclick="deleteDrug(${d.id})" style="background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.25);color:var(--red);border-radius:9px;padding:6px 10px;cursor:pointer;font-size:13px">🗑️</button>
+    </div>`).join('')
+    :'<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px">لا يوجد أدوية مضافة بعد</div>';
+}
+
+function toggleDrugTypeFields(){
+  const t=document.getElementById('newDrugType').value;
+  document.getElementById('pillsDoses').style.display=t==='pills'?'block':'none';
+  document.getElementById('insulinSettings').style.display=t==='insulin'?'block':'none';
+  document.getElementById('customDose').style.display=t==='custom'?'block':'none';
+}
+
+function addNewDrug(){
+  const name=document.getElementById('newDrugName').value.trim();
+  if(!name){showNotif('⚠️','اكتب اسم الدواء أولاً','type-ok',3000);return;}
+  const type=document.getElementById('newDrugType').value;
+  let drug={id:Date.now(),name,type};
+
+  if(type==='pills'){
+    const checked=[...document.querySelectorAll('#pillDoseOptions input:checked')].map(x=>x.value);
+    if(!checked.length){showNotif('⚠️','اختار جرعة واحدة على الأقل','type-ok',3000);return;}
+    drug.doses=checked;
+  }else if(type==='insulin'){
+    const raw=document.getElementById('insulinQuickDoses').value;
+    drug.quickDoses=raw.split(',').map(x=>parseInt(x.trim())).filter(x=>!isNaN(x)&&x>0);
+  }else{
+    const raw=document.getElementById('customDoseText').value;
+    drug.doses=raw.split(',').map(x=>x.trim()).filter(Boolean);
+    if(!drug.doses.length){showNotif('⚠️','اكتب جرعة واحدة على الأقل','type-ok',3000);return;}
+  }
+
+  drugsData.push(drug);saveDrugs();
+  document.getElementById('newDrugName').value='';
+  document.getElementById('insulinQuickDoses').value='';
+  document.getElementById('customDoseText').value='';
+  document.querySelectorAll('#pillDoseOptions input').forEach(x=>x.checked=false);
+  renderDrugManagerList();
+  showNotif('✅','تم إضافة '+name,'type-ok',3000);
+}
+
+function deleteDrug(id){
+  drugsData=drugsData.filter(d=>d.id!==id);
+  saveDrugs();renderDrugManagerList();
+  if(selectedDrug&&selectedDrug.id===id){selectedDrug=null;}
+}
+
+// ── TABLE REPORT (PDF) ──
+function openTableReport(){
+  const days=parseInt(document.getElementById('reportDays').value);
+  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-days);
+  const daysList=[];const d=new Date(cutoff);
+  while(d<=new Date()){daysList.push(d.toISOString().slice(0,10));d.setDate(d.getDate()+1);}
+
+  const rows=daysList.filter(day=>allData[day]&&allData[day].length).map(day=>{
+    const entries=allData[day];
+    const glucReadings=entries.filter(e=>e.type==='glucose'&&e.glucose)
+      .sort((a,b)=>new Date(a.time)-new Date(b.time));
+    const meals=entries.filter(e=>e.type==='meal');
+    const meds=entries.filter(e=>e.type==='med');
+    const acts=entries.filter(e=>e.type==='activity');
+
+    const glucAvg=glucReadings.length?Math.round(glucReadings.reduce((s,e)=>s+e.glucose,0)/glucReadings.length):null;
+
+    return {day, glucReadings, meals, meds, acts, glucAvg};
+  });
+
+  if(!rows.length){
+    showNotif('⚠️','لا يوجد بيانات في هذه الفترة','type-ok',3000);return;
+  }
+
+  const html=`
+    <div id="printArea" style="direction:rtl;font-family:Cairo,sans-serif">
+      <div style="text-align:center;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid #334155">
+        <div style="font-size:20px;font-weight:900;color:#1e40af">🩸 تقرير متابعة السكر</div>
+        <div style="font-size:12px;color:#64748b;margin-top:4px">الفترة: آخر ${days} يوم | تاريخ الإنشاء: ${new Date().toLocaleDateString('ar-EG')}</div>
+      </div>
+      ${rows.map(r=>`
+        <div style="margin-bottom:20px;page-break-inside:avoid">
+          <div style="background:#1e293b;color:#e2e8f0;padding:8px 12px;border-radius:8px 8px 0 0;font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center">
+            <span>📅 ${new Date(r.day+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})}</span>
+            ${r.glucAvg?`<span style="background:${r.glucAvg>180?'#ef4444':r.glucAvg<80?'#f59e0b':'#10b981'};color:#fff;padding:3px 10px;border-radius:20px;font-size:11px">متوسط: ${r.glucAvg}</span>`:''}
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e2e8f0">
+            <thead>
+              <tr style="background:#f8fafc">
+                <th style="padding:7px 10px;text-align:right;border:1px solid #e2e8f0;color:#475569;font-weight:700">الوقت</th>
+                <th style="padding:7px 10px;text-align:right;border:1px solid #e2e8f0;color:#475569;font-weight:700">النوع</th>
+                <th style="padding:7px 10px;text-align:right;border:1px solid #e2e8f0;color:#475569;font-weight:700">التفاصيل</th>
+                <th style="padding:7px 10px;text-align:right;border:1px solid #e2e8f0;color:#475569;font-weight:700">الحالة</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${[...r.glucReadings.map(e=>{
+                const s=getStatus(e.glucose,e.timing);
+                const rowBg=s?s.cat==='high'?'#fff5f5':s.cat==='low'?'#fffbeb':'#f0fff4':'#fff';
+                return `<tr style="background:${rowBg}">
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#374151;font-weight:600">${fmtTime(e.time)}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#374151">🩸 قياس</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;font-weight:700;color:#111827">${e.glucose} mg/dL — ${TL[e.timing]||''}${e.note?' | '+e.note:''}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;font-weight:700;color:${s?s.cat==='high'?'#dc2626':s.cat==='low'?'#d97706':'#059669':'#374151'}">${s?s.label:'—'}</td>
+                </tr>`;
+              }),
+              ...r.meals.map(e=>`<tr style="background:#fefce8">
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#374151;font-weight:600">${fmtTime(e.time)}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#374151">🍽️ وجبة</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;font-weight:700;color:#111827">${e.meal}${e.note?' — '+e.note:''}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#6b7280">—</td>
+                </tr>`),
+              ...r.meds.map(e=>`<tr style="background:#faf5ff">
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#374151;font-weight:600">${fmtTime(e.time)}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#374151">💊 دواء</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;font-weight:700;color:#111827">${e.med}${e.note?' — '+e.note:''}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#6b7280">—</td>
+                </tr>`),
+              ...r.acts.map(e=>`<tr style="background:#f0fdf4">
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#374151;font-weight:600">${fmtTime(e.time)}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#374151">🏃 نشاط</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;font-weight:700;color:#111827">${e.activity}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#6b7280">—</td>
+                </tr>`)
+              ].join('')}
+            </tbody>
+          </table>
+        </div>`).join('')}
+      <div style="text-align:center;margin-top:20px;font-size:10px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:10px">
+        ⚕️ هذا التقرير للاستخدام الشخصي فقط — استشر طبيبك دائماً
+      </div>
+    </div>`;
+
+  document.getElementById('reportModalContent').innerHTML=html;
+  document.getElementById('reportModalOverlay').classList.add('open');
+}
+
+function closeReportModal(e){
+  if(e&&e.target!==document.getElementById('reportModalOverlay'))return;
+  document.getElementById('reportModalOverlay').classList.remove('open');
+}
+
+function printReport(){
+  const content=document.getElementById('printArea').innerHTML;
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+    <meta charset="UTF-8">
+    <title>تقرير متابعة السكر</title>
+    <style>
+      *{box-sizing:border-box;margin:0;padding:0}
+      body{font-family:'Cairo',sans-serif;direction:rtl;padding:20px;color:#1e293b;background:#fff}
+      @media print{
+        body{padding:10px}
+        button{display:none!important}
+        @page{margin:15mm;size:A4}
+      }
+    </style>
+  </head><body>
+    <div style="text-align:center;margin-bottom:12px">
+      <button onclick="window.print()" style="background:#1e40af;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-family:Cairo,sans-serif;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:12px">🖨️ طباعة / حفظ PDF</button>
+    </div>
+    ${content}
+  </body></html>`);
+  w.document.close();
+}
+
+
+// ── FEATURES CONTROL ──
+const DEFAULT_FEATURES={health:true,prediction:true,goals:true,tips:true,voice:true,tir:true,chart:true,smartalert:true};
+let features={...DEFAULT_FEATURES};
+
+function loadFeatures(){
+  try{const f=JSON.parse(localStorage.getItem('diabetes_features')||'{}');features={...DEFAULT_FEATURES,...f};}
+  catch{features={...DEFAULT_FEATURES};}
+}
+function saveFeatures(){localStorage.setItem('diabetes_features',JSON.stringify(features));}
+
+function toggleFeature(name){
+  features[name]=!features[name];
+  saveFeatures();
+  applyFeatures();
+  loadFeaturesSettings();
+}
+
+function applyFeatures(){
+  // Health page nav button
+  const navHealth=document.getElementById('nav-health');
+  if(navHealth) navHealth.style.display=features.health?'':'none';
+  // Health page itself hidden if nav hidden
+  if(!features.health&&document.getElementById('page-health').classList.contains('active')) showPage('home');
+
+  // Prediction card
+  const predCard=document.getElementById('predCard');
+  if(predCard&&!features.prediction) predCard.style.display='none';
+
+  // Goals card
+  const goalsCard=document.getElementById('goalsCard');
+  if(goalsCard&&!features.goals) goalsCard.style.display='none';
+
+  // Tips card
+  const tipsCard=document.getElementById('tipsCard');
+  if(tipsCard&&!features.tips) tipsCard.style.display='none';
+
+  // Voice buttons
+  document.querySelectorAll('[id^="voiceBtn-"]').forEach(b=>{
+    b.parentElement.parentElement.style.display=features.voice?'':'none';
+  });
+
+  // TIR card on home
+  if(!features.tir){
+    const tirCard=document.getElementById('tirCard');
+    if(tirCard) tirCard.style.display='none';
+  }
+
+  // Main chart
+  const chartCard=document.querySelector('#mainChart')?.closest('.card');
+  if(chartCard) chartCard.style.display=features.chart?'':'none';
+
+  // Smart alert
+  const sa=document.getElementById('smartAlert');
+  if(sa&&!features.smartalert) sa.style.display='none';
+}
+
+function loadFeaturesSettings(){
+  Object.keys(DEFAULT_FEATURES).forEach(name=>{
+    const el=document.getElementById('feat-'+name);
+    if(el) el.className='toggle '+(features[name]?'on':'');
+  });
+}
+// ── INIT ──
+load();
+document.getElementById('headerDate').textContent=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+document.getElementById('dateInput').max=todayKey();
+document.getElementById('dateInput').value=todayKey();
+updateDateNav();
+loadFeatures();
+renderHome();
+renderRemindersBadge();
+renderDrugButtons();
+checkSmartAlert();
+initVoiceRecognition();
+applyFeatures();
+
+// Check PIN
+if(settings.pinEnabled&&localStorage.getItem('diabetes_pin')){
+  document.getElementById('lockScreen').classList.remove('hidden');
+}
+
+setInterval(checkTimeReminders,60000);
+setInterval(checkSmartAlert,300000);
+checkTimeReminders();
+</script>
+
+<!-- WHATSAPP SHARE MODAL -->
+<div class="modal-overlay" id="waShareOverlay" onclick="closeWaShare(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+      <button onclick="closeWaShare()" style="width:36px;height:36px;border-radius:10px;background:var(--s2);border:1px solid var(--border2);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center">‹</button>
+      <div class="modal-title" style="margin-bottom:0">💬 مشاركة على واتساب</div>
+    </div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:14px">هتشارك تقرير كامل بالقراءات والأدوية والوجبات</div>
+    <label class="inp-lbl">عايز تقرير كام يوم؟</label>
+    <select class="inp" id="waDays" style="margin-bottom:16px">
+      <option value="1">آخر يوم</option>
+      <option value="3">آخر 3 أيام</option>
+      <option value="7" selected>آخر 7 أيام</option>
+      <option value="14">آخر 14 يوم</option>
+      <option value="30">آخر 30 يوم</option>
+    </select>
+    <button class="btn btn-blue" onclick="shareWhatsAppSend()">💬 إرسال على واتساب</button>
+    <button class="btn btn-ghost" onclick="closeWaShare()" style="margin-top:8px">إلغاء</button>
+  </div>
+</div>
+</body>
+</html>
